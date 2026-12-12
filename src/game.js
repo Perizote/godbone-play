@@ -5,7 +5,7 @@ import {
 } from './data.js';
 import { localize, MOVES } from './es.js';
 
-const VERSION = 'v4.72';
+const VERSION = 'v4.73';
 const SAVE_KEY = 'godbone.run.v3b';
 const PROFILE_KEY = 'godbone.profile.v1';
 const ROOMS_PER_REGION = 3;
@@ -1974,9 +1974,10 @@ function flushFx() {
     const f = document.createElement('div');
     f.className = `float ${cls}`;
     f.innerHTML = html;
-    f.style.left = `${r.left + r.width / 2}px`;
     f.style.top = `${r.top + r.height * 0.3 + k * 22}px`;
     fxLayer.appendChild(f);
+    const half = f.offsetWidth / 2 + 4;
+    f.style.left = `${Math.min(Math.max(r.left + r.width / 2, half), innerWidth - half)}px`;
     setTimeout(() => f.remove(), 1000);
     if (shake) el.classList.add('shake');
     if (anim) el.classList.add(anim);
@@ -2908,11 +2909,11 @@ function placeCoach() {
   if (!coachOn) { coachBox.innerHTML = ''; placeGhost(null); return; }
   const { st, el } = coachOn;
   const r = el.getBoundingClientRect();
-  // In a fight the tip sits in the gap between enemies and heroes, or at the very top for the steps that show a demo.
-  const gap = !st.top && !st.under && S.phase === 'fight' && $('.row.enemies')?.getBoundingClientRect();
+  // In a fight the tip sits in the gap between enemies and heroes, so the enemies' next moves stay in sight.
+  const gap = !st.under && S.phase === 'fight' && $('.row.enemies')?.getBoundingClientRect();
   const below = st.top || st.below || !st.above && (gap || r.top + r.height / 2 < innerHeight / 2);
   const pad = 4, padB = st.padB || 0;
-  const top = st.top ? 4 : st.under ? r.bottom + 8 : gap ? gap.bottom + 6 : r.bottom + padB + 12;
+  const top = st.top ? (gap ? gap.bottom + 4 : 4) : st.under ? r.bottom + 8 : gap ? gap.bottom + 6 : r.bottom + padB + 12;
   coachBox.innerHTML = `${st.top ? '' : `<div class="coach-ring ${st.free ? 'free' : ''}" style="left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + padB + pad * 2}px"></div>`}
     <div class="coach-tip ${below ? 'below' : 'above'} ${st.top ? 'compact' : ''}" style="${below ? `top:${top}px` : `bottom:${innerHeight - r.top + 12}px`}">
       <p>${st.say()}</p>
