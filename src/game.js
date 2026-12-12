@@ -5,7 +5,7 @@ import {
 } from './data.js';
 import { localize, MOVES } from './es.js';
 
-const VERSION = 'v4.73';
+const VERSION = 'v4.74';
 const SAVE_KEY = 'godbone.run.v3b';
 const PROFILE_KEY = 'godbone.profile.v1';
 const ROOMS_PER_REGION = 3;
@@ -545,10 +545,12 @@ function rigOmen(f) {
 
 // The scripted first fight sets which cards come up and what the dice show on its first two turns, per party:
 // turn 1 gives every hero a card its dice fit (the omen and golden die are taught on top of that); turn 2, when the
-// party has a two-slot duo card, deals it with two dice showing the same number, to teach resonance.
+// party has a two-slot duo card, deals it with two dice showing the same number, to teach resonance. A party without
+// one borrows a two-slot card of one of its heroes for this fight only.
 const PRIMARY = { warden: 'atk', saint: 'psn', rime: 'frost', oracle: 'arc', pyre: 'atk' };
 const FACE_CODE = { atk: 'a', def: 'd', psn: 'p', frost: 'f', arc: 'm' };
-const RESO_DUOS = ['glacierWall', 'coldRot'];
+const RESO_DUOS = ['glacierWall', 'coldRot', 'feverDream'];
+const RESO_LOANS = ['crush', 'sanctuary', 'deepFreeze'];
 
 function scriptTurn(f) {
   const alive_ = S.heroes.filter(alive);
@@ -565,17 +567,22 @@ function scriptTurn(f) {
     top([...prim, ...prim.slice(0, 2)]);
     f.dice.forEach(d => { faces[d.i] = face(d, PRIMARY[d.owner], 2 + (d.i % 2)); });
   } else if (f.turn === 2) {
-    const duo = RESO_DUOS.find(id => f.draw.some(c => c.id === id));
-    if (!duo) return;
-    const [a, b] = CARDS[duo].duo;
+    let duo = RESO_DUOS.find(id => f.draw.some(c => c.id === id));
+    if (!duo) {
+      duo = RESO_LOANS.find(id => alive_.some(h => h.id === CARDS[id].hero));
+      if (!duo) return;
+      f.draw.push({ uid: uid++, id: duo });
+    }
+    const [a, b] = CARDS[duo].duo || [CARDS[duo].hero, CARDS[duo].hero];
     const prim = alive_.map(h => c => single(c) && CARDS[c.id].hero === h.id && CARDS[c.id].slots[0] === PRIMARY[h.id]);
     top([c => c.id === duo, ...prim]);
     f.resoCard = duo;
     const filler = f.omen?.n === 3 ? 1 : 3;
     f.dice.forEach(d => { faces[d.i] = face(d, PRIMARY[d.owner], filler); });
+    const taken = [];
     [a, b].forEach((hid, k) => {
-      const d = f.dice.find(x => x.owner === hid);
-      if (d) faces[d.i] = face(d, CARDS[duo].slots[k], 2);
+      const d = f.dice.find(x => x.owner === hid && !taken.includes(x));
+      if (d) { taken.push(d); faces[d.i] = face(d, CARDS[duo].slots[k], 2); }
     });
     log('script_reso', { card: duo });
   }
@@ -2276,6 +2283,7 @@ function handCardHtml(card, i, held = null) {
 }
 
 const nothingToPlay = () => !F().hand.some(cardPlayable) && !F().dice.some(d => F().enemies.some(e => canOffer(e, d)));
+const canReroll = () => F().rerolls > 0 && F().hand.length > 0 && F().dice.some(d => !d.gold && d.placed == null && !d.used && d.stolen == null && d.face.k !== 'h');
 
 // Only says something when the player is in the middle of an action, or stuck; otherwise the line stays empty.
 function hint() {
@@ -2288,7 +2296,8 @@ function hint() {
   if (f.bless && f.cardSel == null) return L('Golden die: tap one of your dice to triple it.', 'Dado dorado: toca uno de tus dados para triplicarlo.');
   if (f.cardSel != null) return L('Tap a lit die to put it on the card.', 'Toca un dado iluminado para ponerlo en la carta.');
   if (f.offerTo != null) return L('Tap dice adding up to 4 (tap the enemy to cancel).', 'Toca dados que sumen 4 (enemigo: cancelar).');
-  if (f.turn > 0 && nothingToPlay()) return L('Nothing left to play. End your turn.', 'No queda nada que jugar. Termina tu turno.');
+  if (f.turn > 0 && nothingToPlay()) return canReroll() ? L('No die fits your cards. Reroll, or end your turn.', 'Ningún dado encaja. Relanza o termina tu turno.')
+    : L('Nothing left to play. End your turn.', 'No queda nada que jugar. Termina tu turno.');
   return '';
 }
 
@@ -2494,7 +2503,7 @@ function fightScreen() {
     <div class="bottom">
       <button class="btn rr" data-a="reroll" ${f.rerolls && f.sub === 'play' && !S.busy ? '' : 'disabled'}><span class="rr-die">↻</span>${L('Reroll', 'Relanzar')} <b>${f.rerolls}</b></button>
       <span class="pile">${showMana && !oracleHere() ? `<span id="mana" class="mana-chip" data-info="mana">${icon('gem')}${f.mana}</span> ` : ''}${f.draw.length} | ${f.discard.length}</span>
-      <button class="btn ${canEnd && nothingToPlay() ? 'primary' : ''}" data-a="end" ${canEnd ? '' : 'disabled'}>${L('End turn', 'Fin del turno')}</button>
+      <button class="btn ${canEnd && nothingToPlay() && !canReroll() ? 'primary' : ''}" data-a="end" ${canEnd ? '' : 'disabled'}>${L('End turn', 'Fin del turno')}</button>
     </div>${f.arrive ? arriveHtml() : ''}`;
 }
 
@@ -2506,7 +2515,7 @@ function partyHtml() {
 function rewardScreen() {
   const r = S.reward;
   if (!r.cards.length) {
-    return `<div class="screen center">${icon('heart').replace('class="icon"', 'class="icon huge"')}<h2>${L('The marrow mends', 'La médula sana')}</h2>
+    return `<div class="screen center">${icon('heart').replace('class="icon"', 'class="icon huge"')}<h2>${L('The marrow mends', 'La médula sana')}</h2>${partyHtml()}
       <p>${L('Every hero heals 35%. Fallen heroes rise.', 'Cada héroe se cura un 35%. Los caídos se levantan.')}</p><button class="btn primary" data-a="card-reward" data-id="">${L('Continue', 'Continuar')}</button></div>`;
   }
   return `<div class="screen center"><h2>${L('The bones yield', 'Los huesos ceden')}</h2>${partyHtml()}<p>${L('Pick one.', 'Elige una.')}</p>
@@ -2853,7 +2862,7 @@ const GUIDE = [
     at: () => $('.omen'), demo: () => [{ el: `[data-die="${keepDie()}"]`, press: true }, { el: '[data-a=reroll]', press: true }],
     say: () => L('OMEN: roll these dice to win the prize on its right. Tap dice to keep them, then Reroll.', 'PRESAGIO: saca estos dados y gana el premio de su derecha. Toca dados para guardarlos y relanza.') },
 
-  { id: 'fallen', next: true, when: () => inFight() && S.heroes.some(h => !alive(h)), at: () => $('.row.heroes .unit.dead'),
+  { id: 'fallen', next: true, under: true, when: () => inFight() && S.heroes.some(h => !alive(h)), at: () => $('.row.heroes .unit.dead'),
     say: () => L('A fallen hero has no dice until a Mend door raises them.', 'Un héroe caído no tiene dados hasta que una puerta de Sanar lo levante.') },
   { id: 'sealed', next: true, when: inFight, at: () => $('.hand .slot.sealed'),
     say: () => L('Seal: this enemy blocks this symbol for the turn. Play your other dice.', 'Sello: este enemigo bloquea este símbolo durante el turno. Juega tus otros dados.') },
@@ -2960,7 +2969,7 @@ function placeGhost(steps) {
   if (tapTap) [[a, 0.2], [b, 0.7]].forEach(([p, t]) => {
     const ring = document.createElement('div');
     ring.className = 'coach-tap';
-    ring.style.transform = `translate(${Math.round(p.r.left + p.r.width / 2)}px, ${Math.round(p.r.top + p.r.height / 2)}px)`;
+    ring.style.translate = `${Math.round(p.r.left + p.r.width / 2)}px ${Math.round(p.r.top + p.r.height / 2)}px`;
     ghostBox.append(ring);
     ring.animate([{ opacity: 0, scale: 0.3 }, { opacity: 0, scale: 0.3, offset: t }, { opacity: 1, scale: 0.5, offset: t + 0.01 }, { opacity: 0, scale: 1.4, offset: t + 0.12 }, { opacity: 0, scale: 1.4 }],
       { duration: 2600, iterations: Infinity });
@@ -3020,7 +3029,8 @@ const clearDrops = () => { app.querySelectorAll('.drop-ok, .drop-no, .drop-hover
 app.addEventListener('contextmenu', e => e.preventDefault());
 
 app.addEventListener('pointerdown', e => {
-  if (info) return;
+  if (info || !e.isPrimary) return;
+  press?.ghost?.remove();
   const infoEl = e.target.closest('[data-info]');
   const dieEl = e.target.closest('[data-die]');
   press = { x: e.clientX, y: e.clientY, dieEl, dragging: false, timer: null };
@@ -3036,7 +3046,7 @@ app.addEventListener('pointerdown', e => {
 });
 
 window.addEventListener('pointermove', e => {
-  if (!press) return;
+  if (!press || !e.isPrimary) return;
   if (!press.dragging) {
     if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < 8) return;
     clearTimeout(press.timer);
@@ -3047,14 +3057,14 @@ window.addEventListener('pointermove', e => {
 });
 
 window.addEventListener('pointerup', e => {
-  if (!press) return;
+  if (!press || !e.isPrimary) return;
   clearTimeout(press.timer);
   if (press.dragging) { endDrag(press, e); suppressUntil = Date.now() + 250; } else clearDrops();
   press = null;
 });
 
-window.addEventListener('pointercancel', () => {
-  if (!press) return;
+window.addEventListener('pointercancel', e => {
+  if (!press || !e.isPrimary) return;
   clearTimeout(press.timer);
   if (press.dragging) { press.ghost.remove(); render(); } else clearDrops();
   press = null;

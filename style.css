@@ -364,6 +364,7 @@ b { font-weight: normal; }
 .path-screen .map-foot { margin-top: 0; }
 /* Doors sit low, over the dim part of the backdrop, so the region's focal art shows between the title and the doors. */
 .path-screen .doors { margin-top: auto; }
+.path-screen .msg { height: auto; flex: 0 0 auto; }
 
 /* v3: engraving */
 .engraves { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 360px; }
@@ -805,3 +806,4 @@ b { font-weight: normal; }
 .title .cog .ln { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; color: var(--bone2); text-align: left; }
 .title .cog .ln small { color: var(--ash); font-size: 15px; white-space: nowrap; }
 .title .cog .x { align-self: flex-end; color: var(--ash); font-size: 16px; padding: 2px 0; }
+.unit.enemy .name { white-space: normal; text-align: center; line-height: 14px; text-wrap: balance; }
