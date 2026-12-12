@@ -5,7 +5,7 @@ import {
 } from './data.js';
 import { localize, MOVES } from './es.js';
 
-const VERSION = 'v4.71';
+const VERSION = 'v4.72';
 const SAVE_KEY = 'godbone.run.v3b';
 const PROFILE_KEY = 'godbone.profile.v1';
 const ROOMS_PER_REGION = 3;
@@ -109,7 +109,7 @@ const runRecord = () => recordOf(S);
 // The server replaces everything it holds for the run from event `from` on, so sending a batch twice is harmless.
 // keepalive lets a send finish after the app is closed, but only for bodies under 64 KB.
 const MAX_BATCH = 200;
-const LOG_URL = location.hostname.endsWith('github.io') ? 'https://godbone.godbone.workers.dev/api/log' : 'api/log';
+const LOG_URL = globalThis.location?.hostname.endsWith('github.io') ? 'https://godbone.godbone.workers.dev/api/log' : 'api/log';
 const postEvents = (s, from, events) => {
   const { log: _, ...meta } = recordOf(s);
   return fetch(LOG_URL, {
@@ -726,6 +726,7 @@ async function ghostDie(d, j) {
   F().ogHide?.delete(j);
   render();
   document.querySelector(`.og[data-og="${j}"]`)?.animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+  [j, j + 1].forEach(k => document.querySelector(`.og.on + .og.on[data-og="${k}"] > .og-th i`)?.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 450, easing: 'ease-out' }));
 }
 
 function afterRoll(rolled) {
@@ -2156,11 +2157,12 @@ function omenGoal(o) {
   const slot = (d, want, wantT = '') => {
     const j = n++;
     const x = d && !F().ogHide?.has(j) ? omenFace(d.face, F().region) : null;
-    return x ? `<span class="og on die t-${x.t}" data-og="${j}">${faceInner(x)}</span>`
-      : `<span class="og ${wantT ? `want t-${wantT}` : ''}" data-og="${j}">${want}</span>`;
+    const th = j ? '<i class="og-th"><i></i></i>' : '';
+    return x ? `<span class="og on die t-${x.t}" data-og="${j}">${th}${faceInner(x)}</span>`
+      : `<span class="og want ${wantT ? `t-${wantT}` : ''}" data-og="${j}">${th}${want}</span>`;
   };
-  const size = k => `--ogs:${k <= 4 ? 36 : k === 5 ? 31 : 27}px`;
-  const wrap = (k, html) => `<span class="og-slots" style="${size(k)}">${html}</span>`;
+  const size = k => (k <= 4 ? '--ogs:36px;--ogg:12px;--ogz:6px' : k === 5 ? '--ogs:31px;--ogg:9px;--ogz:4px' : '--ogs:27px;--ogg:7px;--ogz:3px');
+  const wrap = (k, html) => `<span class="og-slots" style="${size(k)}">${html}</span><i class="og-tail"><i></i></i>`;
   if (o.kind === 'three' || o.kind === 'four') {
     const m = got(x => x.v === o.n);
     return wrap(o.need, Array.from({ length: o.need }, (_, j) => slot(m[j], o.n)).join(''));
@@ -2186,24 +2188,29 @@ function omenMissing(o) {
   if (o.kind === 'three' || o.kind === 'four') return o.need - fs.filter(x => x.v === o.n).length;
   if (o.kind === 'sym') return o.need - fs.filter(x => symMatch(o, x)).length;
   if (o.kind === 'run') return [1, 2, 3, 4].filter(v => !fs.some(x => x.v === v)).length;
-  return o.total - fs.reduce((a, x) => a + x.v, 0) > 0 ? 1 : 0;
+  return Math.max(0, Math.ceil((o.total - fs.reduce((a, x) => a + x.v, 0)) / 3));
 }
+
+const OMEN_SKY = '<span class="og-stars"></span><span class="og-stars b"></span><span class="og-glow"></span><span class="og-gold"></span>';
+const OMEN_BURST = `<span class="og-burst"><span class="ring"></span>${Array.from({ length: 10 }, (_, k) => `<i style="--a:${k * 36 + 8}deg"></i>`).join('')}</span>`;
 
 function omenHtml() {
   const f = F();
   const o = f.omen;
-  if (!o) return f.doubles ? `<div class="omen done"><b>${L('OMEN', 'PRESAGIO')}</b><span class="og-prize">${icon('card')} ${L(`next ${f.doubles > 1 ? `${f.doubles} cards` : 'card'} ×2`, `${f.doubles > 1 ? `${f.doubles} cartas` : 'carta'} ×2`)}</span></div>` : '';
+  if (!o) return f.doubles ? `<div class="omen done">${OMEN_SKY}<b>${L('OMEN', 'PRESAGIO')}</b><span class="og-prize">${icon('card')} ${L(`next ${f.doubles > 1 ? `${f.doubles} cards` : 'card'} ×2`, `${f.doubles > 1 ? `${f.doubles} cartas` : 'carta'} ×2`)}</span></div>` : '';
   const n = (f.chain || 0) + (o.done ? 0 : 1);
   const near = !o.done && omenMissing(o) === 1;
   const gold = ['three', 'sym', 'four'].includes(o.kind);
   const prize = gold ? (o.kind === 'four' ? '×2' : '') : OMEN_REWARD[o.kind].short;
   const burst = o.done && Date.now() - (o.doneAt || 0) < 400;
-  // A re-render mid-burst rebuilds the bar; starting its animation where it had got to keeps it from stuttering.
-  return `<div class="omen ${o.done ? 'done' : ''} ${burst ? 'burst' : ''} ${near ? 'near' : ''}" ${burst ? `style="animation-delay:-${Date.now() - o.doneAt}ms"` : ''} data-info="omen">
-    <b>${L('OMEN', 'PRESAGIO')}${n > 1 ? ` ${n}` : ''}</b>
-    <span class="og-goal">${omenGoal(o)}</span>
-    <span class="og-arrow">${o.done ? '✓' : '→'}</span>
-    <span class="og-prize ${o.done && f.bless ? 'wait' : ''}">${gold ? `<span class="golddie ${o.done && !f.bless ? 'spent' : ''}">×3</span>` : icon(OMEN_PRIZE_ICON[o.kind])} ${prize}</span>
+  const bd = burst ? `-${Date.now() - o.doneAt}ms` : '';
+  // A re-render mid-burst rebuilds the bar; starting its animations where they had got to keeps them from stuttering.
+  return `<div class="omen k-${o.kind} ${o.done ? 'done' : ''} ${burst ? 'burst' : ''} ${near ? 'near' : ''}" ${burst ? `style="animation-delay:${bd};--bd:${bd}"` : ''} data-info="omen">
+    ${OMEN_SKY}<b>${L('OMEN', 'PRESAGIO')}${n > 1 ? ` ${n}` : ''}</b>
+    <span class="og-goal">${omenGoal(o)}${burst ? OMEN_BURST : ''}</span>
+    <span class="og-arrow">${o.done ? '<span class="og-check">✓</span>' : ''}</span>
+    <span class="og-prize ${o.done && f.bless ? 'wait' : ''}">${gold ? `<span class="golddie ${o.done && !f.bless ? 'spent' : ''}">×3</span>` : icon(OMEN_PRIZE_ICON[o.kind])}${prize ? `<span class="og-ptxt">${prize.replace(' ', '<br>')}</span>` : ''}</span>
+    ${burst ? '<span class="og-flash"></span>' : ''}
   </div>`;
 }
 

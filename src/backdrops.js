@@ -964,7 +964,11 @@ export function unmountBackdrop() {
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => (document.hidden ? stop() : run()));
   let t = 0;
-  addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => shown && mountBackdrop(...shown), 150); });
+  const later = () => { clearTimeout(t); t = setTimeout(() => shown && mountBackdrop(...shown), 150); };
+  addEventListener('resize', later);
+  // iOS closes the on-screen keyboard without a window resize; the layout settles after it slides away.
+  window.visualViewport?.addEventListener('resize', later);
+  addEventListener('focusout', () => setTimeout(later, 300));
   // The title screen measures its text; the web font changes its height once it arrives.
   document.fonts?.ready.then(() => shown && mountBackdrop(...shown));
 }

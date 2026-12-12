@@ -67,7 +67,7 @@ b { font-weight: normal; }
 .status { display: flex; gap: 6px; min-height: 17px; font-size: 16px; }
 .s-blk { color: var(--def); } .s-psn { color: var(--psn); } .s-frost { color: var(--frost); } .s-str { color: var(--blood); }
 
-.partyline { display: flex; justify-content: center; align-items: stretch; gap: 6px; min-height: 52px; flex: 0 0 auto; }
+.partyline { display: flex; justify-content: center; align-items: stretch; gap: 6px; min-height: 58px; flex: 0 0 auto; }
 .badge { font-size: 20px; padding: 0 8px; background: var(--panel); border: 2px solid var(--def); color: var(--bone); display: flex; align-items: center; gap: 4px; }
 .badge.faded { opacity: .35; }
 .badge.mana { border-color: var(--arc); }
@@ -417,37 +417,69 @@ b { font-weight: normal; }
 .die.selected { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--ember), 0 6px 0 #000; }
 .die.held { transform: none; }
 
+/* The omen as a constellation: each slot a star, gold threads joining them as they fill. */
 .omen {
-  flex: 1; max-width: 400px; display: flex; align-items: center; gap: 8px; padding: 6px 10px;
-  border: 3px solid var(--arc); background: linear-gradient(180deg, #2e2240, #1c1528); color: var(--bone);
-  box-shadow: 0 0 0 2px #000; font-size: 18px; line-height: 18px;
+  position: relative; flex: 1; max-width: 400px; height: 58px; display: flex; align-items: center; padding: 4px 10px 0 12px; isolation: isolate;
+  border-radius: 29px; background: radial-gradient(ellipse 60% 70% at 50% 50%, #241a35 0, #120e17f0 70%, #0b081000 100%);
+  color: var(--bone); font-size: 18px; line-height: 18px;
 }
-.omen > b { color: var(--arc); font-size: 16px; letter-spacing: 1px; }
-.og-goal { display: flex; gap: 4px; flex: 1; justify-content: center; }
-.og {
-  width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; font-size: 22px;
-  border: 2px solid #4a3e5c; color: #6b5a85; background: #120e17; border-radius: 6px; box-shadow: inset 0 -3px 0 #0006;
-}
-.og .icon { width: 16px; height: 16px; opacity: .5; }
-.og.on { border: 2px solid var(--ink); background: var(--bone); color: var(--ink); box-shadow: 0 0 0 2px var(--arc), 0 3px 0 #000; }
-.og.on .icon { opacity: 1; }
-.og-bar { position: relative; flex: 1; height: 26px; border: 2px solid #6b5a85; background: #120e17; }
-.og-bar { display: flex; }
-.og-sum .og-bar { flex: none; }
-.og-bar i { position: relative; height: 100%; background: var(--arc); border-right: 2px solid #120e17; }
-.og-sum { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.og-sum small { font-size: 13px; line-height: 13px; color: var(--ash); }
-.og-bar b { position: absolute; inset: 0; display: block; text-align: center; line-height: 22px; color: var(--bone); text-shadow: 1px 1px 0 #000; }
-.og-arrow { color: var(--arc); font-size: 20px; }
-.og-prize { display: flex; align-items: center; gap: 4px; color: var(--gold); white-space: nowrap; }
-.og-prize .icon { width: 18px; height: 18px; }
-.omen.near { animation: omen-near 1.6s ease-in-out infinite; }
-@keyframes omen-near { 50% { box-shadow: 0 0 0 2px #000, 0 0 14px #b48ee077; } }
-.omen.done { border-color: var(--gold); background: linear-gradient(180deg, #3a2e14, #221a0c); }
+.omen > :is(.og-goal, .og-arrow, .og-prize) { position: relative; z-index: 2; }
+.omen > b { position: absolute; z-index: 2; left: 18px; top: 2px; font-size: 12px; line-height: 12px; letter-spacing: 2px; color: var(--arc); text-shadow: 0 0 6px #b48ee0; }
+.og-stars, .og-glow, .og-gold, .og-flash { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.og-stars { z-index: 0; will-change: opacity; animation: twinkle 3.6s ease-in-out infinite alternate; background-size: 104px 58px;
+  background-image: radial-gradient(1.5px 1.5px at 9px 12px, #e6daf5 50%, #0000 51%), radial-gradient(1.5px 1.5px at 41px 44px, #b48ee0 50%, #0000 51%),
+    radial-gradient(1px 1px at 63px 22px, #7fd0e0 50%, #0000 51%), radial-gradient(1.5px 1.5px at 88px 8px, #fff 50%, #0000 51%); }
+.og-stars.b { background-position: 52px 7px; transform: scaleX(-1); animation-delay: -1.8s; }
+.og-glow { z-index: 0; opacity: 0; box-shadow: 0 0 16px 2px #b48ee0, inset 0 0 12px #b48ee088; }
+.omen.near .og-glow { animation: og-near 1.6s ease-in-out infinite; }
+@keyframes og-near { 50% { opacity: .9; } }
+.omen.near .og.want { animation: og-want 1.6s ease-in-out infinite; }
+@keyframes og-want { 50% { transform: scale(1.1); } }
+.og-gold { z-index: 1; opacity: 0; background: radial-gradient(ellipse 60% 70% at 50% 50%, #4a3618 0, #1e160cf0 70%, #0b081000 100%); }
+.omen.done .og-gold { opacity: 1; }
+.omen.burst .og-gold { animation: og-fade .4s ease-out var(--bd, 0s) backwards; }
+@keyframes og-fade { from { opacity: 0; } }
+.og-flash { z-index: 5; background: #fff6d0; opacity: 0; animation: og-flash .4s ease-out var(--bd, 0s); }
+@keyframes og-flash { from { opacity: .7; } to { opacity: 0; } }
 .omen.burst { animation: omen-done .4s cubic-bezier(.2, 1.5, .4, 1); }
-.omen.done > b, .omen.done .og-arrow { color: var(--gold); }
-.omen.done .og.on { box-shadow: 0 0 0 2px var(--gold), 0 3px 0 #000; }
-@keyframes omen-done { from { transform: scale(1.08); } to { transform: none; } }
+@keyframes omen-done { from { transform: scale(1.06); } }
+.omen.done > b { color: var(--gold); text-shadow: 0 0 6px var(--gold); }
+.og-goal { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; }
+.omen:not(.k-total) .og-goal::before { content: ''; flex: 1 1 0; }
+.og-th, .og-tail { height: 2px; pointer-events: none; background: repeating-linear-gradient(90deg, #6b5a8599 0 3px, #0000 3px 6px); }
+.og-th i, .og-tail i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: var(--gold); box-shadow: 0 0 4px var(--gold); }
+.og.on + .og.on > .og-th i, .omen.done .og-tail i { transform: none; }
+.og-tail { position: relative; flex: 1 1 0; min-width: 8px; margin-right: -22px; }
+.omen.burst .og-tail i { animation: og-draw .4s ease-out var(--bd, 0s) backwards; }
+@keyframes og-draw { from { transform: scaleX(0); } }
+.og-arrow { flex: none; width: 22px; align-self: stretch; display: flex; align-items: center; justify-content: center; }
+.og-check { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 18px; color: #3a2408;
+  background: radial-gradient(circle at 35% 30%, #fff1b8, var(--gold) 60%, #c98a1c); border: 2px solid #3a2408; box-shadow: 0 0 8px #f2c14e; }
+.omen.burst .og-check { animation: og-check .4s cubic-bezier(.2, 1.6, .4, 1) calc(var(--bd, 0s) + .08s) backwards; }
+@keyframes og-check { from { transform: scale(0) rotate(-60deg); opacity: 0; } }
+.og-burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 6; pointer-events: none; }
+.og-burst .ring { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--gold); opacity: 0; animation: og-ring .4s ease-out var(--bd, 0s); }
+@keyframes og-ring { from { transform: scale(.3); opacity: 1; } to { transform: scale(3.2); opacity: 0; } }
+.og-burst i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; background: var(--gold); box-shadow: 0 0 4px var(--gold); opacity: 0; animation: og-spark .4s ease-out var(--bd, 0s); }
+@keyframes og-spark { from { transform: rotate(var(--a)) translateX(8px); opacity: 1; } to { transform: rotate(var(--a)) translateX(64px) scale(.4); opacity: 0; } }
+.og-sum { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 0 4px 0 28px; }
+.og-sum small { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; line-height: 13px; color: var(--ash); }
+.og-sum small b { color: var(--bone); font-size: 17px; line-height: 15px; }
+.og-sum.full small b { color: var(--gold); }
+.og-bar { position: relative; display: flex; height: 10px; border-radius: 5px; overflow: hidden; box-shadow: 0 0 0 1px #6b5a85;
+  background: radial-gradient(1px 1px at 4px 5px, #e6daf5 50%, #0000 51%) 0 0 / 12px 10px, #0b0810; }
+.og-bar i { position: relative; height: 100%; flex: none; box-shadow: inset -1px 0 0 #0b0810aa, 0 0 6px #b48ee0; }
+.og-prize { position: relative; flex: none; display: flex; align-items: center; gap: 4px; height: 48px; min-width: 40px; padding: 0 4px 0 2px; margin-left: auto; color: var(--gold); white-space: nowrap; }
+.og-prize::before { content: ''; position: absolute; left: 11px; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; opacity: .55; pointer-events: none;
+  background: linear-gradient(#f2c14e00, #f2c14e, #f2c14e00) 50% 0 / 2px 100% no-repeat, linear-gradient(90deg, #f2c14e00, #f2c14e, #f2c14e00) 0 50% / 100% 2px no-repeat,
+    radial-gradient(circle, #f2c14e44, #f2c14e00 60%);
+  animation: og-spin 9s linear infinite; }
+.omen:is(.k-three, .k-sym, .k-four) .og-prize::before { left: 17px; }
+.omen.done .og-prize::before { opacity: 1; scale: 1.3; }
+@keyframes og-spin { to { transform: rotate(360deg); } }
+.og-prize > * { position: relative; }
+.og-prize .icon { width: 18px; height: 18px; }
+.og-ptxt { font-size: 15px; line-height: 13px; text-shadow: 1px 1px 0 #000; }
 .door { flex-direction: column; gap: 4px; width: 104px; height: 118px; }
 .door .foes { display: flex; justify-content: center; flex-wrap: wrap; gap: 1px; min-height: 34px; }
 .door .foes img { width: 30px; }
@@ -610,9 +642,6 @@ b { font-weight: normal; }
 .coach-hand img { position: relative; width: 32px; height: 32px; image-rendering: pixelated; filter: drop-shadow(2px 2px 0 #000a); }
 .ghost-die { position: absolute; left: -16px; top: -30px; opacity: 0; transform: scale(.8); }
 .ghost-die .die { pointer-events: none; }
-.og-sum small { display: flex; justify-content: space-between; }
-.og-sum small b { color: var(--bone); font-size: 15px; }
-.og-sum .og-bar { height: 14px; }
 .faces .dx { align-self: center; margin-left: 4px; font-size: 15px; color: var(--bone2); }
 .arrive-why { position: absolute; left: 12px; right: 12px; top: 46%; z-index: 25; text-align: center; font-size: 19px; line-height: 22px; color: var(--bone); background: #000c; border: 2px solid var(--blood); padding: 8px; pointer-events: none; animation: fade-in .35s ease-out .5s backwards; }
 .reward-party { display: flex; gap: 10px; justify-content: center; width: 100%; }
@@ -686,11 +715,11 @@ b { font-weight: normal; }
 .btn.rr:disabled .rr-die { opacity: .5; }
 /* The dice-sum meter fills like a liquid: each die's value pours in, and a met omen brims over. */
 .og-bar i { background: linear-gradient(180deg, #c9a6f0, var(--arc) 60%, #6b46a0); }
-.og-bar i.pour { animation: og-pour .35s ease-out; transform-origin: left; }
-@keyframes og-pour { from { clip-path: inset(0 100% 0 0); filter: brightness(1.8); } to { clip-path: inset(0 0 0 0); filter: none; } }
+.og-bar i.pour { animation: og-pour .42s cubic-bezier(.3, .7, .3, 1); transform-origin: left; }
+@keyframes og-pour { from { transform: scaleX(0); opacity: .5; } }
 .og-sum.full .og-bar { overflow: visible; }
-.og-sum.full .og-bar i { background: linear-gradient(180deg, #fff1b8, var(--gold) 60%, #c98a1c); }
-.og-sum.full .og-bar::after { content: ''; position: absolute; right: -2px; top: -6px; width: 8px; height: 8px; border-radius: 50%;
+.og-sum.full .og-bar i { border-radius: 5px; background: linear-gradient(180deg, #fff1b8, var(--gold) 60%, #c98a1c); box-shadow: 0 0 6px var(--gold); }
+.og-sum.full .og-bar::after { content: ''; position: absolute; right: -2px; top: -4px; width: 8px; height: 8px; border-radius: 50%;
   background: var(--gold); animation: og-spill .9s ease-in infinite; }
 @keyframes og-spill { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(6px, 22px); opacity: 0; } }
 /* The omen's golden die: shown as the prize, flies onto the die the player taps, which turns gold and triples. */
@@ -708,15 +737,25 @@ b { font-weight: normal; }
 .golddie.spent { opacity: .35; box-shadow: none; }
 .die.gold.fit { box-shadow: 0 0 0 3px var(--gold), 0 6px 0 #000, 0 0 14px #f2c14e; }
 /* Omen slots shaped like the dice that fill them. */
-.og-slots { display: flex; gap: 4px; }
-.og-slots .og { width: var(--ogs); height: var(--ogs); border-radius: 7px; border: 2px dashed #6b5a85; background: transparent; box-shadow: none;
-  color: #8a7a9e; font-size: calc(var(--ogs) * .6); position: relative; }
-.og-slots .og.want .icon { width: calc(var(--ogs) * .45); height: calc(var(--ogs) * .45); opacity: .7; }
-.og-slots .og.on.die { border-style: solid; border-width: 2px; color: var(--ink); box-shadow: 0 0 0 2px var(--arc), 0 3px 0 #000; }
+.og-slots { display: flex; gap: var(--ogg); }
+.og-slots .og { position: relative; width: var(--ogs); height: var(--ogs); display: flex; align-items: center; justify-content: center; translate: 0 var(--ogz);
+  border-radius: 9px; border: 2px dashed #7a6a94; background: #0e0a18cc; box-shadow: none; color: #a898c0; font-size: calc(var(--ogs) * .6); }
+.og-slots .og:nth-child(even) { translate: 0 calc(var(--ogz) * -1); }
+.og-slots .og.want .icon { width: calc(var(--ogs) * .45); height: calc(var(--ogs) * .45); opacity: .8; }
+.og-slots .og.want.t-atk { border-color: #d9473baa; } .og-slots .og.want.t-def { border-color: #5b8bd9aa; } .og-slots .og.want.t-psn { border-color: #7fae3aaa; }
+.og-slots .og.want.t-frost { border-color: #7fd0e0aa; } .og-slots .og.want.t-arc { border-color: #b48ee0aa; }
+.og-slots .og.on.die { border-radius: 7px; border-style: solid; border-width: 2px; color: var(--ink); box-shadow: 0 0 10px #b48ee0, 0 0 0 1px #0b0810; }
 .og-slots .og.on.die .sym { top: 1px; left: 2px; }
 .og-slots .og.on.die .sym .icon { width: calc(var(--ogs) * .3); height: calc(var(--ogs) * .3); opacity: 1; }
 .og-slots .og.on.die .dv { margin-top: calc(var(--ogs) * .14); }
-.omen.done .og-slots .og.on.die { box-shadow: 0 0 0 2px var(--gold), 0 3px 0 #000; }
+.omen.done .og-slots .og.on.die { box-shadow: 0 0 12px var(--gold), 0 0 0 2px var(--gold); }
+.og-slots .og::after { content: ''; position: absolute; right: -5px; top: -5px; width: 9px; height: 9px; opacity: .6; pointer-events: none;
+  background: linear-gradient(#e6daf5, #e6daf5) 50% 0 / 1px 100% no-repeat, linear-gradient(#e6daf5, #e6daf5) 0 50% / 100% 1px no-repeat; }
+.og-slots .og.on::after { width: 13px; height: 13px; right: -7px; top: -7px; opacity: 1; filter: drop-shadow(0 0 2px #fff);
+  background: linear-gradient(#fff1b8, #fff1b8) 50% 0 / 1px 100% no-repeat, linear-gradient(#fff1b8, #fff1b8) 0 50% / 100% 1px no-repeat; }
+.og-th { position: absolute; right: calc(100% + 2px); top: 50%; margin-top: -1px; width: hypot(var(--ogg), 2 * var(--ogz)); transform-origin: 100% 50%;
+  rotate: atan2(2 * var(--ogz), var(--ogg)); }
+.og:nth-child(even) > .og-th { rotate: atan2(-2 * var(--ogz), var(--ogg)); }
 /* Omen prizes in flight, and what they bring appearing when they land. */
 .prize-flight { position: fixed; z-index: 44; pointer-events: none; transform: translate(-50%, -50%); }
 .prize-flight .card.back { width: 44px; height: 60px; border: 2px solid var(--ink); border-radius: 4px;
