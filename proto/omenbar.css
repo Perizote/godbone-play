@@ -1,0 +1,263 @@
+/* Prototype page chrome */
+.pb { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+.pb-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: none; margin: 0 -8px; padding: 0 8px; }
+.pb-tabs::-webkit-scrollbar { display: none; }
+.pb-tabs button { flex: none; padding: 2px 9px; font-size: 16px; background: #1d1726; border: 2px solid #3a3044; color: var(--ash); white-space: nowrap; }
+.pb-tabs button.on { border-color: var(--gold); color: var(--gold); }
+.pb-note { font-size: 14px; line-height: 14px; color: var(--bone2); text-align: center; flex: none; }
+.pb-seg { display: flex; gap: 3px; flex: none; }
+.pb-seg button { flex: 1; padding: 1px 2px; font-size: 15px; line-height: 18px; background: #1d1726; border: 2px solid #3a3044; color: var(--ash); white-space: nowrap; }
+.pb-seg button.on { border-color: var(--arc); color: var(--bone); }
+.pb-seg .rp { flex: 0 0 30px; color: var(--gold); }
+
+/* Mock of the fight's middle band */
+.mk { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+.mk-field { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-around; }
+.mk-foe { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 96px; margin: 0 auto; }
+.mk-foe img { width: min(64px, 8dvh); image-rendering: pixelated; }
+.mk-foe .hp { width: 80px; }
+.mk-heroes { display: flex; justify-content: center; gap: 4px; }
+.mk-hero { flex: 0 1 31%; max-width: 120px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.mk-spr { width: min(56px, 13vw, 7dvh); image-rendering: pixelated; }
+.mk-name { font-size: 15px; line-height: 15px; color: var(--bone2); border-bottom: 3px solid var(--hc); padding: 0 4px; }
+.mk-band { display: flex; justify-content: center; height: 58px; flex: 0 0 58px; }
+.mk .hand-wrap { flex: none; }
+
+/* ---------- shared bar skeleton ---------- */
+.ob { position: relative; flex: 1; max-width: 400px; height: 58px; display: flex; align-items: center; gap: 6px; padding: 0 10px;
+  color: var(--bone); font-size: 18px; line-height: 18px; isolation: isolate; }
+.ob > :is(.ob-label, .ob-goal, .ob-sep, .ob-prize) { position: relative; z-index: 2; }
+.ob-label { flex: none; font-size: 15px; line-height: 15px; letter-spacing: 1px; }
+.ob-goal { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 5px; align-self: stretch; }
+.ob-slot { --s: 34px; position: relative; width: var(--s); height: var(--s); flex: none; display: flex; align-items: center; justify-content: center;
+  border-radius: 7px; font-size: 21px; translate: 0 var(--dy, 0); }
+.ob-slot.want .icon { width: 16px; height: 16px; opacity: .8; }
+.ob .ob-slot.die { width: var(--s); height: var(--s); border-width: 2px; color: var(--ink); font-size: 21px; box-shadow: 0 2px 0 #000; }
+.ob .ob-slot.die .sym { top: 1px; left: 2px; }
+.ob .ob-slot.die .sym .icon { width: 10px; height: 10px; }
+.ob .ob-slot.die .dv { margin-top: 5px; }
+.ob-slot.pop { animation: ob-pop .26s ease-out; }
+@keyframes ob-pop { from { transform: scale(1.35); } }
+.ob-sep { position: relative; flex: none; display: flex; align-items: center; justify-content: center; }
+.ob-prize { position: relative; flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; color: var(--gold); white-space: nowrap; }
+.ob-ptxt { font-size: 15px; line-height: 13px; text-shadow: 1px 1px 0 #000; }
+.ob-prize .golddie { position: relative; z-index: 1; }
+.ob-prize.wait .golddie { animation: ob-wait 1s ease-in-out infinite; }
+@keyframes ob-wait { 50% { transform: translateY(-3px) rotate(-6deg) scale(1.08); } }
+.ob-prize.spent:not(.gold) { opacity: .4; }
+.ob-shield .icon { width: 20px; height: 20px; display: block; }
+.ob-cards { position: relative; width: 22px; height: 26px; }
+.ob-cards i { position: absolute; top: 0; left: 0; width: 15px; height: 21px; border: 2px solid var(--ink); border-radius: 3px;
+  background: repeating-linear-gradient(45deg, #3a2e4f 0 3px, #2a2139 3px 6px); box-shadow: 0 0 0 1px var(--gold); }
+.ob-cards i + i { left: 7px; top: 4px; transform: rotate(10deg); }
+
+.ob-check { position: absolute; left: 50%; top: 50%; z-index: 4; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 18px; color: #3a2408;
+  background: radial-gradient(circle at 35% 30%, #fff1b8, var(--gold) 60%, #c98a1c); border: 2px solid #3a2408; box-shadow: 0 0 8px #f2c14e; }
+.ob.burst .ob-check { animation: ob-check .4s cubic-bezier(.2, 1.6, .4, 1) .08s backwards; }
+@keyframes ob-check { from { transform: scale(0) rotate(-60deg); opacity: 0; } }
+
+.ob-glow, .ob-gold, .ob-flash { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; }
+.ob-glow { z-index: 0; box-shadow: 0 0 16px 2px #b48ee0, inset 0 0 12px #b48ee088; }
+.ob.near .ob-glow { animation: ob-near 1.6s ease-in-out infinite; }
+@keyframes ob-near { 50% { opacity: .9; } }
+.ob.near .ob-slot.want { animation: ob-want 1.6s ease-in-out infinite; }
+@keyframes ob-want { 50% { transform: scale(1.1); } }
+.ob-gold { z-index: 1; }
+.ob.done .ob-gold { opacity: 1; }
+.ob.burst .ob-gold { animation: ob-fade .45s ease-out backwards; }
+@keyframes ob-fade { from { opacity: 0; } }
+.ob-flash { z-index: 5; background: #fff6d0; animation: ob-flash .45s ease-out forwards; }
+@keyframes ob-flash { from { opacity: .7; } to { opacity: 0; } }
+.ob.burst { animation: ob-bump .45s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes ob-bump { from { transform: scale(1.06); } }
+.ob-burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 6; pointer-events: none; }
+.ob-burst .ring { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--gold);
+  opacity: 0; animation: ob-ring .5s ease-out; }
+@keyframes ob-ring { from { transform: scale(.3); opacity: 1; } to { transform: scale(3.2); opacity: 0; } }
+.ob-burst i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; background: var(--gold); box-shadow: 0 0 4px var(--gold);
+  opacity: 0; animation: ob-spark .5s ease-out; }
+@keyframes ob-spark { from { transform: rotate(var(--a)) translateX(8px); opacity: 1; } to { transform: rotate(var(--a)) translateX(64px) scale(.4); opacity: 0; } }
+
+/* Dice-sum meter: each die pours in its value like a liquid. */
+.ob-meter { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.ob-mtop { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; line-height: 13px; color: var(--ash); }
+.ob-mtop b { font-size: 17px; line-height: 15px; color: var(--bone); }
+.ob-track { position: relative; height: 16px; border-radius: 8px; overflow: hidden; background: #0b0810; box-shadow: inset 0 2px 0 #000, 0 0 0 2px #433a44; }
+.ob-fill { position: absolute; inset: 0; display: flex; }
+.ob-fill i { height: 100%; flex: none; transform-origin: left; background: linear-gradient(180deg, #d8bff5, var(--arc) 45%, #6b46a0); box-shadow: inset -2px 0 0 #0b081077; }
+.ob-fill i.pour { animation: ob-pour .42s cubic-bezier(.3, .7, .3, 1); }
+@keyframes ob-pour { from { transform: scaleX(0); opacity: .5; } }
+.ob-surf { position: absolute; top: 2px; left: 0; width: 30%; height: 3px; background: linear-gradient(90deg, #0000, #ffffff66, #0000);
+  animation: ob-surf 2.6s linear infinite; }
+@keyframes ob-surf { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.ob.done .ob-fill i { background: linear-gradient(180deg, #fff1b8, var(--gold) 50%, #c98a1c); box-shadow: none; }
+.ob.done .ob-mtop b { color: var(--gold); }
+
+/* Starfield shared by the void and the constellation: static dots, twinkling with opacity only. */
+.ob-stars { position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; will-change: opacity;
+  background: radial-gradient(1.5px 1.5px at 9px 12px, #e6daf5 50%, #0000 51%), radial-gradient(1.5px 1.5px at 41px 44px, #b48ee0 50%, #0000 51%),
+    radial-gradient(1px 1px at 63px 22px, #7fd0e0 50%, #0000 51%), radial-gradient(1.5px 1.5px at 88px 8px, #fff 50%, #0000 51%);
+  background-size: 104px 58px; animation: twinkle 3.6s ease-in-out infinite alternate; }
+.ob-stars.b { background-position: 52px 7px; transform: scaleX(-1); animation-delay: -1.8s; }
+
+/* ---------- 1. Relicario: an altar shelf; sockets carved in a niche, the prize on its pedestal ---------- */
+.v-reli { padding: 0 8px 7px; border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, #30223a, #1a1420 60%, #120e17);
+  box-shadow: 0 0 0 2px #0b0810, inset 0 2px 0 #433a44; }
+.v-reli .ob-ledge { position: absolute; z-index: 3; left: -5px; right: -5px; bottom: -3px; height: 10px; border: 2px solid #0b0810; border-radius: 2px;
+  background: linear-gradient(180deg, #efe6d0 0 2px, #c9bfa8 2px 5px, #8f8270 5px); }
+.v-reli .ob-label { color: #c9bfa8; font-size: 14px; text-shadow: 0 -1px 0 #000, 0 1px 0 #6b5f58; }
+.v-reli .ob-goal { flex: 0 1 auto; margin: 4px auto 2px; padding: 0 8px; border-radius: 8px 8px 2px 2px; background: #0b0810; box-shadow: inset 0 4px 6px #000, inset 0 0 0 2px #241a2c; }
+.v-reli .ob-slot.want { background: #120e17; border: 2px solid #433a44; color: #8f8270; box-shadow: inset 0 3px 0 #000, 0 1px 0 #6b5f58; }
+.v-reli .ob-slot.want.t-def { border-color: #3d5784; }
+.v-reli .ob-slot.die { box-shadow: 0 0 0 2px #0b0810, 0 0 8px #b48ee066; }
+.v-reli .ob-sep { width: 9px; height: 48px; margin-top: 2px; border: 2px solid #0b0810; border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, #6b5f58, #efe6d0 30%, #c9bfa8 60%, #8f8270); }
+.v-reli .ob-prize { height: 48px; margin-top: 2px; min-width: 46px; padding: 0 6px 6px; align-items: flex-end; border-radius: 23px 23px 0 0;
+  background: radial-gradient(ellipse at 50% 70%, #f2c14e40, #241a2c 70%); box-shadow: inset 0 0 0 2px #433a44, inset 0 4px 6px #000; }
+.v-reli .ob-prize::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 28px; margin-left: -14px; height: 5px;
+  background: linear-gradient(180deg, #efe6d0 0 1px, #958a76 1px); border: 1px solid #0b0810; }
+.v-reli .ob-prize > * { margin-bottom: 3px; }
+.v-reli .ob-prize.shields, .v-reli .ob-prize.cards { padding-left: 4px; padding-right: 6px; }
+.v-reli .ob-gold { background: linear-gradient(180deg, #3a2e14, #221a0c); box-shadow: inset 0 2px 0 #c98a1c; }
+.v-reli.done .ob-label { color: var(--gold); text-shadow: 0 -1px 0 #000, 0 1px 0 #8a5a10; }
+.v-reli.done .ob-ledge { background: linear-gradient(180deg, #fff1b8 0 2px, var(--gold) 2px 5px, #c98a1c 5px); }
+.v-reli.done .ob-goal { box-shadow: inset 0 4px 6px #000, inset 0 0 0 2px #8a5a10; }
+.v-reli.done .ob-slot.die { box-shadow: 0 0 0 2px var(--gold), 0 0 8px #f2c14e88; }
+.v-reli.done .ob-sep { background: linear-gradient(90deg, #8a5a10, #fff1b8 30%, var(--gold) 60%, #c98a1c); }
+.v-reli.done .ob-prize { background: radial-gradient(ellipse at 50% 70%, #f2c14e70, #3a2e14 70%); box-shadow: inset 0 0 0 2px #c98a1c, inset 0 4px 6px #000; }
+.v-reli .ob-glow { border-radius: 6px; }
+.v-reli.k-total .ob-goal { flex: 1; }
+.v-reli .ob-meter { padding: 0 2px; }
+
+/* ---------- 2. Vacío dorado: a band of the god's starry void in a gilt frame, like the cards ---------- */
+.v-void { border-radius: 9px; background: radial-gradient(ellipse at 45% 45%, #3a2656 0, #1e1530 55%, #0e0a18 100%);
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 2px #a07a2e, inset 0 0 0 3px #0e0a18, inset 0 0 0 4px #c9a24a44, inset 0 0 16px #b48ee044, 0 3px 0 #000; }
+.v-void .ob-orn i { position: absolute; z-index: 3; width: 7px; height: 7px; background: var(--gold); border: 1px solid #3a2408; transform: rotate(45deg); }
+.v-void .ob-orn i:nth-child(1) { left: -2px; top: -2px; } .v-void .ob-orn i:nth-child(2) { right: -2px; top: -2px; }
+.v-void .ob-orn i:nth-child(3) { left: -2px; bottom: -2px; } .v-void .ob-orn i:nth-child(4) { right: -2px; bottom: -2px; }
+.v-void .ob-label { color: #f3ecff; font-size: 15px; text-shadow: 0 0 6px #b48ee0aa, 1px 1px 0 #000; }
+.v-void .ob-slot.want { border: 2px dashed #9a88b4; background: #0e0a18aa; color: #c9b8e0; }
+.v-void .ob-slot.want.t-def { border-color: var(--def); }
+.v-void .ob-slot.die { box-shadow: 0 0 0 2px #0e0a18, 0 0 10px #b48ee0aa; }
+.v-void .ob-sep { width: 2px; height: 40px; background: linear-gradient(#c9a24a00, #e8c060, #c9a24a00); }
+.v-void .ob-sep::before { content: ''; position: absolute; width: 7px; height: 7px; background: var(--gold); transform: rotate(45deg); border: 1px solid #3a2408; }
+.v-void .ob-prize { height: 44px; min-width: 44px; padding: 0 8px; border-radius: 22px; background: radial-gradient(ellipse, #3a2e14 0, #140f1e 75%);
+  box-shadow: inset 0 0 0 2px #a07a2e, inset 0 0 10px #f2c14e33; }
+.v-void .ob-gold { background: radial-gradient(ellipse at 45% 45%, #6a4c1c, #3a2a14 55%, #1a1208 100%);
+  box-shadow: inset 0 0 0 2px #fff1b8, inset 0 0 0 4px var(--gold), inset 0 0 18px #f2c14e88; }
+.v-void.done .ob-stars { filter: sepia(1) saturate(4) hue-rotate(-10deg); }
+.v-void.done .ob-label { color: #fff1b8; text-shadow: 0 0 6px #f2c14e, 1px 1px 0 #000; }
+.v-void.done .ob-slot.die { box-shadow: 0 0 0 2px var(--gold), 0 0 10px #f2c14e; }
+.v-void.done .ob-prize { box-shadow: inset 0 0 0 2px #fff1b8, inset 0 0 12px #f2c14e66; }
+.v-void .ob-track { box-shadow: inset 0 2px 0 #000, 0 0 0 1px #0e0a18, 0 0 0 2px #a07a2e; }
+
+/* ---------- 3. Dintel de hueso: a carved bone lintel; gold ichor runs along its channel as the sockets fill ---------- */
+.v-lint { padding: 0 8px 11px; border-radius: 3px; border: 2px solid #1a1420; color: #1a1420;
+  background: repeating-conic-gradient(#0000001c 0 25%, #0000 0 50%) 0 0 / 4px 4px,
+    linear-gradient(180deg, #efe6d0 0 2px, #c9bfa8 2px, #b9ad94 55%, #958a76 calc(100% - 4px), #6b5f58 0);
+  box-shadow: 0 3px 0 #000; }
+.v-lint .ob-label { color: #433a44; font-size: 15px; text-shadow: 0 1px 0 #efe6d0, 0 -1px 0 #6b5f58; }
+.v-lint .ob-goal { padding-top: 2px; }
+.v-lint .ob-slot.want { background: radial-gradient(circle at 50% 40%, #30223a, #0b0810 80%); border: 2px solid #433a44; color: #9a88b4;
+  box-shadow: inset 0 3px 0 #000, 0 1px 0 #efe6d0; }
+.v-lint .ob-slot.want.t-def { border-color: #3d5784; }
+.v-lint .ob-slot.die { box-shadow: 0 0 0 2px #433a44, 0 1px 0 2px #efe6d0; }
+.v-lint .ob-chan { position: absolute; z-index: 2; left: 12px; right: 62px; bottom: 3px; height: 7px; border-radius: 4px; overflow: hidden;
+  background: #433a44; box-shadow: inset 0 2px 0 #1a1420, 0 1px 0 #efe6d0; }
+.v-lint.k-run .ob-chan, .v-lint.k-total .ob-chan { right: 92px; }
+.v-lint.k-total .ob-chan { display: none; }
+.v-lint .ob-chan i { position: absolute; inset: 1px 0 0; transform-origin: left; transform: scaleX(var(--fill)); transition: transform .55s cubic-bezier(.3, .7, .3, 1);
+  background: linear-gradient(180deg, #fff1b8, var(--gold) 45%, #b07a18); }
+.v-lint .ob-sep { width: 3px; height: 40px; margin-top: -6px; background: #6b5f58; box-shadow: 1px 0 0 #efe6d0, -1px 0 0 #433a44; }
+.v-lint .ob-prize { height: 44px; min-width: 44px; margin-top: 2px; padding: 0 6px; border-radius: 6px; background: radial-gradient(ellipse at 50% 60%, #3a2e14, #120e17 80%);
+  box-shadow: inset 0 3px 0 #000, inset 0 0 0 2px #433a44, 0 1px 0 #efe6d0; }
+.v-lint .ob-gold { background: linear-gradient(180deg, #fff1b8aa 0 2px, #f2c14e55 2px, #c98a1c66); box-shadow: inset 0 0 14px #f2c14e; }
+.v-lint.done .ob-label { color: #5a3a08; text-shadow: 0 1px 0 #fff1b8; }
+.v-lint.done .ob-slot.die { box-shadow: 0 0 0 2px #8a5a10, 0 0 8px #f2c14e; }
+.v-lint.done .ob-prize { background: radial-gradient(ellipse at 50% 60%, #6a4c1c, #1a1208 85%); box-shadow: inset 0 3px 0 #000, inset 0 0 0 2px #c98a1c, 0 0 10px #f2c14e; }
+.v-lint .ob-glow { box-shadow: 0 0 16px 2px #f2c14e, inset 0 0 10px #f2c14e88; }
+.v-lint.k-total { padding-bottom: 0; }
+.v-lint .ob-mtop { color: #433a44; }
+.v-lint .ob-mtop b { color: #1a1420; }
+.v-lint.done .ob-mtop b { color: #5a3a08; }
+.v-lint .ob-track { background: #30223a; box-shadow: inset 0 3px 0 #0b0810, 0 0 0 2px #433a44, 0 1px 0 2px #efe6d0; }
+.v-lint .ob-fill i { background: linear-gradient(180deg, #fff1b8, var(--gold) 45%, #b07a18); box-shadow: inset -2px 0 0 #8a5a1088; }
+
+/* ---------- 4. Constelación: each socket is a star; gold threads join them as they fill ---------- */
+.v-star { border-radius: 29px; padding: 0 12px; background: radial-gradient(ellipse 60% 70% at 50% 50%, #241a35 0, #120e17f0 70%, #0b081000 100%); }
+.v-star .ob-stars { border-radius: 29px; }
+.v-star .ob-label { position: absolute; left: 16px; top: 3px; font-size: 12px; line-height: 12px; letter-spacing: 2px; color: var(--arc); text-shadow: 0 0 6px #b48ee0; }
+.v-star .ob-goal { gap: 12px; padding-top: 4px; }
+.v-star .ob-slot.want { border: 2px dashed #7a6a94; background: #0e0a18cc; color: #a898c0; border-radius: 9px; }
+.v-star .ob-slot.want.t-def { border-color: #5b8bd9aa; }
+.v-star .ob-slot::after { content: ''; position: absolute; right: -5px; top: -5px; width: 9px; height: 9px; opacity: .6;
+  background: linear-gradient(#e6daf5, #e6daf5) 50% 0 / 1px 100% no-repeat, linear-gradient(#e6daf5, #e6daf5) 0 50% / 100% 1px no-repeat; }
+.v-star .ob-slot.on::after { width: 13px; height: 13px; right: -7px; top: -7px; opacity: 1; filter: drop-shadow(0 0 2px #fff);
+  background: linear-gradient(#fff1b8, #fff1b8) 50% 0 / 1px 100% no-repeat, linear-gradient(#fff1b8, #fff1b8) 0 50% / 100% 1px no-repeat; }
+.v-star .ob-slot.die { box-shadow: 0 0 10px #b48ee0, 0 0 0 1px #0b0810; }
+.v-star .ob-links { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.v-star .ob-link { position: absolute; height: 2px; margin-top: -1px; transform-origin: 0 50%;
+  background: repeating-linear-gradient(90deg, #6b5a8599 0 3px, #0000 3px 6px); }
+.v-star .ob-link i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: var(--gold); box-shadow: 0 0 4px var(--gold); }
+.v-star .ob-link.on i { transform: none; }
+.v-star .ob-link.new i { animation: ob-draw .45s ease-out; }
+@keyframes ob-draw { from { transform: scaleX(0); } }
+.v-star .ob-sep { width: 4px; }
+.v-star .ob-prize { height: 48px; min-width: 48px; }
+.v-star .ob-prize::before { content: ''; position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; opacity: .55;
+  background: linear-gradient(#f2c14e00, #f2c14e, #f2c14e00) 50% 0 / 2px 100% no-repeat, linear-gradient(90deg, #f2c14e00, #f2c14e, #f2c14e00) 0 50% / 100% 2px no-repeat,
+    radial-gradient(circle, #f2c14e44, #f2c14e00 60%);
+  animation: ob-spin 9s linear infinite; }
+.v-star.k-run .ob-prize::before, .v-star.k-total .ob-prize::before { left: 14px; }
+@keyframes ob-spin { to { transform: rotate(360deg); } }
+.v-star .ob-gold { background: radial-gradient(ellipse 60% 70% at 50% 50%, #4a3618 0, #1e160cf0 70%, #0b081000 100%); }
+.v-star.done .ob-label { color: var(--gold); text-shadow: 0 0 6px var(--gold); }
+.v-star.done .ob-slot.die { box-shadow: 0 0 12px var(--gold), 0 0 0 2px var(--gold); }
+.v-star.done .ob-prize::before { opacity: 1; width: 72px; height: 72px; margin: -36px 0 0 -36px; }
+.v-star .ob-glow { border-radius: 29px; }
+.v-star .ob-meter { padding: 4px 4px 0 40px; }
+.v-star .ob-track { height: 10px; border-radius: 5px; background: radial-gradient(1px 1px at 4px 5px, #e6daf5 50%, #0000 51%) 0 0 / 12px 10px, #0b0810;
+  box-shadow: 0 0 0 1px #6b5a85; overflow: visible; }
+.v-star .ob-fill { border-radius: 5px; overflow: hidden; }
+.v-star .ob-fill i { box-shadow: 0 0 6px #b48ee0; }
+.v-star .ob-surf { display: none; }
+
+/* ---------- 5. Costillar: ribs from a spine cage the sockets and breathe; the prize glows where they open ---------- */
+.v-ribs { padding-left: 22px; border-radius: 4px; overflow: hidden;
+  background: radial-gradient(ellipse 40% 90% at 88% 50%, #f2c14e22, #0000 70%), radial-gradient(ellipse at 40% 50%, #241a2c, #120e17 70%, #0b0810);
+  box-shadow: inset 0 0 0 2px #0b0810; }
+.v-ribs .ob-spine { position: absolute; z-index: 3; left: 4px; top: -2px; bottom: -2px; width: 11px; border: 2px solid #0b0810; border-top: 0; border-bottom: 0;
+  background: repeating-linear-gradient(180deg, #efe6d0 0 1px, #c9bfa8 1px 5px, #8f8270 5px 6px, #0b0810 6px 8px); }
+.v-ribs .ob-ribs { position: absolute; z-index: 1; left: 12px; right: 70px; top: 0; bottom: 0; animation: ob-breathe 3.2s ease-in-out infinite alternate; transform-origin: 0 50%; }
+.v-ribs.k-run .ob-ribs, .v-ribs.k-total .ob-ribs { right: 96px; }
+@keyframes ob-breathe { to { transform: scale(1.02, .9); } }
+.v-ribs .ob-ribs i { position: absolute; left: 0; border: 0 solid #b9ad94; box-shadow: 0 0 0 0 #0b0810; }
+.v-ribs .ob-ribs .r1 { top: 2px; right: 0; height: 22px; border-top-width: 4px; border-right-width: 4px; border-radius: 0 60px 0 0 / 0 22px 0 0; border-color: #c9bfa8; }
+.v-ribs .ob-ribs .r2 { bottom: 2px; right: 0; height: 22px; border-bottom-width: 4px; border-right-width: 4px; border-radius: 0 0 60px 0 / 0 0 22px 0; border-color: #958a76; }
+.v-ribs .ob-ribs .r3 { top: 9px; right: 30%; height: 14px; border-top-width: 3px; border-right-width: 3px; border-radius: 0 40px 0 0 / 0 14px 0 0; border-color: #6b5f58; }
+.v-ribs .ob-ribs .r4 { bottom: 9px; right: 30%; height: 14px; border-bottom-width: 3px; border-right-width: 3px; border-radius: 0 0 40px 0 / 0 0 14px 0; border-color: #6b5f58; }
+.v-ribs .ob-label { color: #c9bfa8; font-size: 14px; text-shadow: 1px 1px 0 #000; }
+.v-ribs .ob-slot.want { border: 2px dashed #6b5f58; background: #0b0810cc; color: #b9ad94; }
+.v-ribs .ob-slot.want.t-def { border-color: #5b8bd9aa; }
+.v-ribs .ob-slot.die { box-shadow: 0 0 0 2px #0b0810, 0 0 8px #b48ee077; }
+.v-ribs .ob-sep { width: 2px; }
+.v-ribs .ob-heart { position: absolute; z-index: 1; right: 0; top: 50%; width: 90px; height: 90px; margin-top: -45px; border-radius: 50%;
+  background: radial-gradient(circle, #f2c14e55, #f2c14e00 65%); animation: ob-beat 2.4s ease-in-out infinite; }
+.v-ribs.k-run .ob-heart, .v-ribs.k-total .ob-heart { width: 110px; }
+@keyframes ob-beat { 0%, 30%, 100% { opacity: .5; transform: scale(.9); } 12% { opacity: 1; transform: scale(1.05); } }
+.v-ribs .ob-prize { min-width: 40px; }
+.v-ribs .ob-gold { background: radial-gradient(ellipse 50% 90% at 85% 50%, #f2c14e55, #0000 70%), linear-gradient(90deg, #2a2010, #1a140a); }
+.v-ribs.done .ob-ribs .r1, .v-ribs.done .ob-ribs .r2 { border-color: var(--gold); }
+.v-ribs.done .ob-ribs .r3, .v-ribs.done .ob-ribs .r4 { border-color: #c98a1c; }
+.v-ribs.done .ob-spine { background: repeating-linear-gradient(180deg, #fff1b8 0 1px, var(--gold) 1px 5px, #c98a1c 5px 6px, #0b0810 6px 8px); }
+.v-ribs.done .ob-label { color: var(--gold); }
+.v-ribs.done .ob-slot.die { box-shadow: 0 0 0 2px var(--gold), 0 0 8px #f2c14e88; }
+.v-ribs.done .ob-heart { background: radial-gradient(circle, #f2c14eaa, #f2c14e00 65%); }
+.v-ribs .ob-glow { box-shadow: inset 0 0 14px #b48ee0; }
+.v-ribs .ob-track { background: #0b0810; box-shadow: inset 0 2px 0 #000, 0 0 0 2px #6b5f58; }
+.mk-hero .hp, .mk-hero .blkbar { width: 100%; }
+.ob.done:is(.v-void, .v-star, .v-ribs, .v-lint) .ob-sep { width: 22px; background: none; box-shadow: none; }
+.v-void.done .ob-sep::before { display: none; }
+.v-ribs .ob-ribs .r3 { top: 6px; right: 40%; height: 9px; border-radius: 0 30px 0 0 / 0 9px 0 0; opacity: .8; }
+.v-ribs .ob-ribs .r4 { bottom: 6px; right: 40%; height: 9px; border-radius: 0 0 30px 0 / 0 0 9px 0; opacity: .8; }
