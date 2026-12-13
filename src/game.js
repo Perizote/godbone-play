@@ -1,11 +1,11 @@
-import { SPR, ICON } from './sprites.js';
+import { SPR, ICON, RING } from './sprites.js';
 import {
   HEROES, HERO_BY_ID, BRITTLE, ORACLE_MANA, GUT_HEAL, DROPS, START_DUOS, RARITY, CARDS, EVOLVE, ENEMIES, ENCOUNTERS, TRICKS, THIEF_FREE, OFFER_NEED, EVENTS, SYMBOLS, KEYWORDS, REGIONS, PRIZES, UNLOCKS,
   MASTERY, MAIN_SYMBOL, parseFace, faceString,
 } from './data.js';
 import { localize, MOVES } from './es.js';
 
-const VERSION = 'v4.81';
+const VERSION = 'v4.86';
 const SAVE_KEY = 'godbone.run.v3b';
 const PROFILE_KEY = 'godbone.profile.v1';
 const ROOMS_PER_REGION = 3;
@@ -56,6 +56,12 @@ const RELIC_UNLOCK_COST = { 'r:loaded': 5, 'r:twinbone': 5, 'r:lodestone': 6, 'r
 if (P.unlocked.some(id => RELIC_UNLOCK_COST[id])) {
   P.marrow += P.unlocked.reduce((a, id) => a + (RELIC_UNLOCK_COST[id] || 0), 0);
   P.unlocked = P.unlocked.filter(id => !RELIC_UNLOCK_COST[id]);
+  saveProfile();
+}
+// Thick Bones II was removed in v4.86: give back its marrow.
+if (P.unlocked.includes('hp2')) {
+  P.marrow += 16;
+  P.unlocked = P.unlocked.filter(id => id !== 'hp2');
   saveProfile();
 }
 if (!P.player) { P.player = { id: Math.random().toString(36).slice(2, 10), name: '' }; saveProfile(); }
@@ -232,7 +238,7 @@ function startingDice(id) {
 }
 
 function newRun(heroIds) {
-  const hpBonus = (unlocked('hp1') ? 3 : 0) + (unlocked('hp2') ? 3 : 0);
+  const hpBonus = unlocked('hp1') ? 3 : 0;
   S = {
     id: `${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}-${Math.random().toString(36).slice(2, 6)}`,
     version: VERSION, player: { ...P.player, ...(P.tester && { tester: true }) }, started: Date.now(), activeMs: 0, activeSince: Date.now(), phase: 'region', busy: false, note: '', hpBonus,
@@ -260,6 +266,8 @@ function chooseRegion(id) {
   enterPath();
 }
 
+// Without this, a heal door showed up in about 4 rooms out of 5 and healing every room beat every other choice.
+const HEAL_DOOR_CHANCE = 0.65;
 const fixedDoors = () => S.route.heart || S.route.step >= ROOMS_PER_REGION;
 // A new player's first fight runs to a script: one simple enemy, and an omen the first reroll is sure to complete.
 const scripted = () => !P.guide?.off && !P.scriptDone;
@@ -288,7 +296,7 @@ function rollDoors() {
   else {
     // A first-ever run opens with a fight: that's where the game is learned.
     const firstRoom = !P.runs.length && r.ri === 0 && r.step === 0;
-    r.doors = distinctPrizes(REGIONS[region()].faces.filter(f => !firstRoom || f !== 'quiet'), 3).map(makeDoor);
+    r.doors = distinctPrizes(REGIONS[region()].faces.filter(f => (!firstRoom || f !== 'quiet') && (f !== 'heal' || Math.random() < HEAL_DOOR_CHANCE)), 3).map(makeDoor);
   }
   log('doors', { doors: r.doors.map(d => [d.prize, ...(d.enemies || [])]) });
 }
@@ -395,7 +403,7 @@ function startFight(kind, ids, prize, tricks = []) {
     draw: shuffle(S.deck.map(c => ({ ...c }))), hand: [], discard: [], dice: [], rerolls: 0,
     targeting: null, targetKind: null, selected: null, omen: null, doubles: 0,
   };
-  if (reg === 'ribcage') F().enemies.forEach(e => { e.block = 5; });
+  if (reg === 'ribcage') { F().enemies.forEach(e => { e.block = 5; }); S.heroes.filter(alive).forEach(h => { h.block = 5; }); }
   F().enemies.forEach(chooseIntent);
   if (ids.includes('grub')) { F().script = true; F().scripted = true; P.scriptDone = true; saveProfile(); }
   log('fight_start', { kind, region: reg, enemies: ids, tricks: F().enemies.map(e => e.tricks), hp: S.heroes.map(h => h.hp) });
@@ -550,7 +558,7 @@ function rigOmen(f) {
 // one borrows a two-slot card of one of its heroes for this fight only.
 const PRIMARY = { warden: 'atk', saint: 'psn', rime: 'frost', oracle: 'arc', pyre: 'atk' };
 const FACE_CODE = { atk: 'a', def: 'd', psn: 'p', frost: 'f', arc: 'm' };
-const RESO_DUOS = ['glacierWall', 'coldRot', 'feverDream'];
+const RESO_DUOS = ['glacierWall'];
 const RESO_LOANS = ['crush', 'sanctuary', 'deepFreeze'];
 
 function scriptTurn(f) {
@@ -670,7 +678,7 @@ const READ_MS = 380;
 function bodyFace(s) {
   const x = parseFace(s);
   if (x.t === 'blank') return BLANK;
-  const v = (F().region === 'eye' && x.v === 1 ? 3 : x.v) + (x.k === 'h' ? 2 : 0);
+  const v = (F().region === 'eye' && (x.v === 1 || x.v === 2) ? 3 : x.v) + (x.k === 'h' ? 2 : 0);
   return `<span class="sym">${symIcon(x.t)}</span><span class="dv">${v}</span>${kwTag(x.k)}`;
 }
 
@@ -954,7 +962,7 @@ async function reroll() {
 
 // ---------- omen: one announced dice pattern per turn ----------
 
-const baseValue = d => (F().region === 'eye' && d.face.v === 1 ? 3 : d.face.v);
+const baseValue = d => (F().region === 'eye' && (d.face.v === 1 || d.face.v === 2) ? 3 : d.face.v);
 
 const OMEN_REWARD = {
   three: { text: L('one of your dice ×3', 'uno de tus dados ×3'), short: L('die ×3', 'dado ×3') },
@@ -965,7 +973,7 @@ const OMEN_REWARD = {
 };
 const OMEN_SYMBOLS = ['atk', 'def', 'psn', 'frost', 'arc'];
 
-const omenFace = (x, region) => ({ t: x.t, v: x.t === 'blank' ? 0 : region === 'eye' && x.v === 1 ? 3 : x.v });
+const omenFace = (x, region) => ({ t: x.t, v: x.t === 'blank' ? 0 : region === 'eye' && (x.v === 1 || x.v === 2) ? 3 : x.v });
 const symMatch = (o, x) => x.t === o.sym || x.t === 'wild';
 
 function omenTest(o, fs) {
@@ -1416,7 +1424,7 @@ async function endTurn() {
     flyAway([...app.querySelectorAll('.hand .card')], $('.pile')),
     flyAway(spareIdx.map(i => $(`[data-die="${i}"]`)), $('#mana')),
   ]);
-  if (spare) api.gainMana(spare);
+  if (spare) api.gainMana(spare * 2);
   f.hand.forEach(c => f.discard.push(deckCard(c)));
   f.hand = [];
   f.dice.forEach(d => { d.placed = null; });
@@ -1601,7 +1609,7 @@ function spreadTarget(e) {
 function enemyDied(e) {
   dropStolen(e, 'kill');
   const to = spreadTarget(e);
-  const half = e.blackDeath ? e.poison : Math.floor(e.poison / 2);
+  const half = e.blackDeath ? e.poison : Math.floor(e.poison / 3);
   log('kill', { id: e.id, poison: e.poison, spread: to && half ? [to.id, half] : null });
   if (to && half) {
     feedPool(to, 'poison', poolShares(e, 'poison').map(([key, share]) => [`${key.split('|').slice(0, 2).join('|')}|spread`, half * share]));
@@ -2218,7 +2226,7 @@ function intentHtml(e) {
     const cls = e.chill || e.offered ? 'chilled' : '';
     const was = attackDamage(e, it, 0);
     const slot = offerOpen(e) ? `<span class="offer-slot">${OFFER_NEED - e.paid}+</span>` : e.offered ? '<span class="offer-slot done">✓</span>' : '';
-    return `${icon(it.kind === 'drain' ? 'fang' : 'claw')}${was > dmg ? `<s class="was">${was}</s>` : ''}<b class="${cls}">${dmg}</b>${e.chill && !e.offered ? icon('snow') : ''}${it.hits > 1 ? `<small>×${it.hits}</small>` : ''}${target}${slot}`;
+    return `${icon(it.kind === 'drain' ? 'fang' : it.target === 'all' ? 'burst' : 'claw')}${was > dmg ? `<s class="was">${was}</s>` : ''}<b class="${cls}">${dmg}</b>${e.chill && !e.offered ? icon('snow') : ''}${it.hits > 1 ? `<small>×${it.hits}</small>` : ''}${target}${slot}`;
   }
   if (it.kind === 'block') return `${icon('shield')}<b>${it.amount}</b>`;
   if (it.kind === 'blockAll') return `${icon('shield')}<b>${it.amount}</b><small>${L('all', 'todos')}</small>`;
@@ -2302,11 +2310,25 @@ function heroHpHtml(h) {
 }
 
 // A hero about to be hit wears a red tag with the health it will lose, and the block that soaks the rest.
+// Area attacks reach every hero whatever Provoke says, so they wear their own icon.
+function attackKinds(h) {
+  const f = F();
+  const out = { single: false, area: false };
+  if (f.sub !== 'play' || f.arrive || !alive(h)) return out;
+  f.enemies.filter(e => alive(e) && !e.frozen).forEach(e => {
+    const it = intentOf(e);
+    if ((it.kind !== 'attack' && it.kind !== 'drain') || !attackTargets(e, it).includes(h)) return;
+    if (it.target === 'all') out.area = true; else out.single = true;
+  });
+  return out;
+}
+
 function threatHtml(h) {
   const hit = incoming(h);
   if (!hit) return '';
+  const kinds = attackKinds(h);
   // The hero's own shield chip already shows the block, so the tag only says what gets through.
-  return `<div class="threat">${icon('claw')}<b>-${Math.min(h.hp, hit - Math.min(h.block, hit))}</b></div>`;
+  return `<div class="threat">${kinds.single ? icon('claw') : ''}${kinds.area ? icon('burst') : ''}<b>-${Math.min(h.hp, hit - Math.min(h.block, hit))}</b></div>`;
 }
 
 function heroHtml(h) {
@@ -2314,7 +2336,7 @@ function heroHtml(h) {
   const target = F().targetKind === 'ally' && alive(h);
   return `<button class="unit hero ${alive(h) ? '' : 'dead'} ${target ? 'targetable' : ''}" id="h${h.id}" style="--hc:${def.color}" data-a="hero" data-id="${h.id}" data-info="hero:${h.id}">
     ${threatHtml(h)}
-    <img class="sprite" src="${SPR[def.sprite]}" alt="">
+    <span class="feet">${attackKinds(h).area ? `<i class="aring" style="background-image:url(${RING})"></i>` : ''}<img class="sprite" src="${SPR[def.sprite]}" alt=""></span>
     <div class="name">${def.name}</div>
     ${heroHpHtml(h)}
     ${h.block ? `<div class="hblock">${icon('shield')}${h.block}</div>` : ''}
@@ -2599,6 +2621,7 @@ function titleScreen() {
       <p class="ver">${L('prototype', 'prototipo')} <span data-a="ver">${VERSION}</span>${P.tester ? ' · tester' : ''} · ${L('working title', 'título provisional')}</p>
       <p class="tag">${L('The gods are dead. Their bones are dice.<br>Climb down into the body and roll.', 'Los dioses han muerto. Sus huesos son dados.<br>Desciende al cuerpo y tira.')}</p></div>
     <div class="ttl-menu" data-zone="menu">
+      ${liveVersion ? `<div class="update"><span>${L('A new version is out', 'Hay una versión nueva')}</span><button class="btn primary small" data-a="update">${L('Update', 'Actualizar')}</button></div>` : ''}
       ${P.player.name ? `${saved ? `<button class="btn primary" data-a="continue">${L('Continue run', 'Continuar partida')}</button>` : ''}
       <button class="btn ${saved ? '' : 'primary'}" data-a="newrun">${L('New run', 'Nueva partida')}</button>`
       : `<label class="who">${L('Who\'s playing?', '¿Quién juega?')}<input id="player-name" maxlength="24" autocomplete="name" placeholder="${L('Your name', 'Tu nombre')}"></label>
@@ -3009,7 +3032,7 @@ function infoFor(key) {
     if (e.paid && !e.offered) st.push(['any', L(`Offered ${e.paid} of ${OFFER_NEED}. Tap it to take the dice back.`, `Ofrecido ${e.paid} de ${OFFER_NEED}. Tócalo para recuperar los dados.`)]);
     if (e.block) st.push(['shield', L(`Block ${e.block}: absorbs damage until its next turn.`, `Bloqueo ${e.block}: absorbe daño hasta su siguiente turno.`)]);
     const to = spreadTarget(e);
-    const half = e.blackDeath ? e.poison : Math.floor(e.poison / 2);
+    const half = e.blackDeath ? e.poison : Math.floor(e.poison / 3);
     if (e.poison) {
       st.push(['drop', L(`Poison ${e.poison}: loses that much HP at the start of its turn, then poison drops by 1.${to && e.poison > 1 ? ` If it dies, ${half} poison jumps to ${ENEMIES[to.id].name}.` : ''}`,
         `Veneno ${e.poison}: pierde esos PV al empezar su turno y luego el veneno baja 1.${to && e.poison > 1 ? ` Si muere, ${half} de veneno salta a ${ENEMIES[to.id].name}.` : ''}`)]);
@@ -3057,8 +3080,8 @@ function infoFor(key) {
     return [L('Challenge', 'Desafío'), L(`This turn every enemy attacks the Warden, and each one that hits him takes ${F().riposte} damage right after.`, `Este turno todos los enemigos atacan al Guardián, y cada uno que le golpee recibe ${F().riposte} de daño justo después.`)];
   }
   if (kind === 'mana') {
-    return [L('Mana', 'Maná'), L(`Every ${icon('arc')} die you leave unused becomes 1 mana at the end of your turn. Spend it on cards with a mana cost: their damage ignores block and Bone plate. Oracle starts every fight with ${ORACLE_MANA} mana. Mana lasts the whole fight.`,
-      `Cada dado ${icon('arc')} que dejas sin usar se convierte en 1 de maná al final de tu turno. Gástalo en cartas con coste de maná: su daño ignora el bloqueo y la Coraza de hueso. El Oráculo empieza cada combate con ${ORACLE_MANA} de maná. El maná dura todo el combate.`)];
+    return [L('Mana', 'Maná'), L(`Every ${icon('arc')} die you leave unused becomes 2 mana at the end of your turn. Spend it on cards with a mana cost: their damage ignores block and Bone plate. Oracle starts every fight with ${ORACLE_MANA} mana. Mana lasts the whole fight.`,
+      `Cada dado ${icon('arc')} que dejas sin usar se convierte en 2 de maná al final de tu turno. Gástalo en cartas con coste de maná: su daño ignora el bloqueo y la Coraza de hueso. El Oráculo empieza cada combate con ${ORACLE_MANA} de maná. El maná dura todo el combate.`)];
   }
   return ['', ''];
 }
@@ -3104,8 +3127,22 @@ function updateMore() {
   }
 }
 
+// An open app never reloads by itself, so ask the server which version is live and offer to load it.
+// The live version is read from sw.js, which every deploy rewrites; nothing else has to be kept in sync.
+let liveVersion = null, lastVersionCheck = 0;
+function checkVersion() {
+  if (Date.now() - lastVersionCheck < 60000) return;
+  lastVersionCheck = Date.now();
+  fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(t => {
+    const v = t.match(/godbone-(v[\d.]+)/)?.[1];
+    if (v && v !== VERSION && v !== liveVersion) { liveVersion = v; if (S?.phase === 'title') render(); }
+  }).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+
 function render() {
   if (!S) return;
+  checkVersion();
   if (playHold) return;
   if (S.phase !== shownPhase) { shownPhase = S.phase; suppressUntil = Math.max(suppressUntil, Date.now() + 400); }
   const handScroll = app.querySelector('.hand.many')?.scrollLeft || 0;
@@ -3495,6 +3532,7 @@ app.addEventListener('click', e => {
   if (S.busy) return;
   S.note = '';
   const actions = {
+    update: () => { log('update', { from: VERSION, to: liveVersion }); upload(); location.reload(); },
     continue: () => { const s = loadSave(); if (s) { S = s.S; uid = s.uid; S.busy = false; S.activeSince = null; resumeClock('continue'); if (S.fight?.arrive) { S.fight.arrive = false; startTurn(true); } log('device', { ...device(), version: VERSION }); upload(); render(); } },
     newrun: () => { preRun.length = 0; S = { phase: 'pick', picked: [] }; render(); },
     setname: () => {

@@ -30,7 +30,7 @@ export const SYMBOLS = {
   def: { name: 'Defend', icon: 'shield', help: 'Fits shield slots.' },
   psn: { name: 'Poison', icon: 'drop', help: 'Fits poison slots.' },
   frost: { name: 'Frost', icon: 'snow', help: 'Fits frost slots.' },
-  arc: { name: 'Arcane', icon: 'arc', help: 'Fits arcane slots. If unused at the end of your turn, it becomes 1 mana.' },
+  arc: { name: 'Arcane', icon: 'arc', help: 'Fits arcane slots. If unused at the end of your turn, it becomes 2 mana.' },
   wild: { name: 'Wild', icon: 'star', help: 'Fits any slot.' },
   blank: { name: 'Blank', icon: null, help: 'Does nothing. Engrave it into something better at a fire.' },
   any: { name: 'Any', icon: 'any', help: 'Takes any die that is not blank.' },
@@ -47,9 +47,9 @@ export const HEROES = [
     locked: ['vengeance', 'bulwark'],
   },
   {
-    id: 'saint', name: 'Saint', maxHp: 26, sprite: 'saint', color: '#a3c94a',
+    id: 'saint', name: 'Saint', maxHp: 24, sprite: 'saint', color: '#a3c94a',
     role: 'Poison that hurts every turn and spreads when its victim dies. Heals the party a little.',
-    dice: [['p1', 'p2', 'p3', 'd1', 'd2', '-'], ['p1', 'p2', 'p3', 'd1', 'd2', '-']],
+    dice: [['p1', 'p2', 'p2', 'd1', 'd2', '-'], ['p1', 'p2', 'p2', 'd1', 'd2', '-']],
     boons: ['p3', 'p4', 'd3'],
     deck: ['blight', 'mend', 'mercy', 'miasma'],
     pool: ['contagion', 'rotBurst', 'pestilence', 'sanctuary', 'absolve', 'plagueWind', 'blackDeath', 'miracle'],
@@ -65,7 +65,7 @@ export const HEROES = [
     locked: ['coldSnap', 'avalanche'],
   },
   {
-    id: 'oracle', name: 'Oracle', maxHp: 22, sprite: 'oracle', color: '#b48ee0',
+    id: 'oracle', name: 'Oracle', maxHp: 24, sprite: 'oracle', color: '#b48ee0',
     role: 'Spells: saves up mana to cast big spells that ignore armor.',
     dice: [['m1', 'm2', 'm3', 'm2', 'd1', '-'], ['m1', 'm2', 'm3', 'm2', 'd1', '-']],
     boons: ['m3', 'm4', 'd2'],
@@ -74,9 +74,9 @@ export const HEROES = [
     locked: ['foresight', 'overload'],
   },
   {
-    id: 'pyre', name: 'Pyre', maxHp: 26, sprite: 'pyre', color: '#e07a2e', unlock: 'pyre',
+    id: 'pyre', name: 'Pyre', maxHp: 27, sprite: 'pyre', color: '#e07a2e', unlock: 'pyre',
     role: 'Sets enemies on fire: a burning enemy hurts itself every time it attacks.',
-    dice: [['a1', 'a2', 'a3', 'a2', 'd2', '-'], ['a1', 'a2', 'a3', 'a2', 'd2', '-']],
+    dice: [['a2', 'a3', 'a3', 'a4', 'd2', '-'], ['a2', 'a3', 'a3', 'a4', 'd2', '-']],
     boons: ['a3', 'a4', 'd3'],
     deck: ['ember', 'ember', 'smolder', 'flashpoint'],
     pool: ['wildfire', 'ashCloud', 'immolate', 'scorch', 'fanFlames', 'detonate', 'inferno', 'eternalFlame'],
@@ -101,7 +101,7 @@ export const res = m => (m > 1 ? ' (×2)' : '');
 
 export const CARDS = {
   // Warden
-  strike: { name: 'Strike', hero: 'warden', slots: ['atk'], target: 'enemy', desc: v => `Deal ${X(v)}`, play: (g, v, t) => g.hit(t, v[0]) },
+  strike: { name: 'Strike', hero: 'warden', slots: ['atk'], target: 'enemy', desc: v => `Deal ${plus(v, 1)}`, play: (g, v, t) => g.hit(t, v[0] + 1) },
   guard: { name: 'Guard', hero: 'warden', slots: ['def'], target: 'ally', desc: v => `A hero blocks ${plus(v, 2)}`, play: (g, v, t) => g.block(t, v[0] + 2) },
   provoke: {
     name: 'Provoke', hero: 'warden', slots: ['def'], target: 'none',
@@ -126,9 +126,9 @@ export const CARDS = {
   },
 
   // Saint
-  blight: { name: 'Blight', hero: 'saint', slots: ['psn'], target: 'enemy', desc: v => `Poison ${plus(v, 1)}`, play: (g, v, t) => g.poison(t, v[0] + 1) },
-  mend: { name: 'Mend', hero: 'saint', slots: ['def'], target: 'none', desc: v => `Heal weakest ${plus(v, 2)}`, play: (g, v) => g.heal(g.weakest(), v[0] + 2) },
-  miasma: { name: 'Miasma', hero: 'saint', slots: ['psn'], target: 'none', desc: v => `Poison all ${X(v)}`, play: (g, v) => g.enemies().forEach(e => g.poison(e, v[0])) },
+  blight: { name: 'Blight', hero: 'saint', slots: ['psn'], target: 'enemy', desc: v => `Poison ${X(v)}`, play: (g, v, t) => g.poison(t, v[0]) },
+  mend: { name: 'Mend', hero: 'saint', slots: ['def'], target: 'none', desc: v => `Heal weakest ${plus(v, 1)}`, play: (g, v) => g.heal(g.weakest(), v[0] + 1) },
+  miasma: { name: 'Miasma', hero: 'saint', slots: ['psn'], target: 'none', desc: v => `Poison all ${v ? Math.max(1, v[0] - 1) : 'X-1'}`, play: (g, v) => g.enemies().forEach(e => g.poison(e, Math.max(1, v[0] - 1))) },
   contagion: {
     name: 'Contagion', hero: 'saint', rarity: 'u', slots: ['psn'], target: 'enemy',
     desc: v => `Poison ${X(v)}, then double its poison`, play: (g, v, t) => { g.poison(t, v[0]); g.poison(t, t.poison); },
@@ -174,10 +174,10 @@ export const CARDS = {
   icicle: { name: 'Icicle', hero: 'rime', slots: ['frost'], target: 'enemy', desc: v => `Deal ${times(v, 2)}`, play: (g, v, t) => g.hit(t, v[0] * 2) },
 
   // Oracle
-  bolt: { name: 'Bolt', hero: 'oracle', slots: ['arc'], target: 'enemy', desc: v => `Deal ${plus(v, 1)}`, play: (g, v, t) => g.hit(t, v[0] + 1) },
-  channel: { name: 'Channel', hero: 'oracle', slots: ['arc'], target: 'none', desc: v => `Gain ${X(v)} mana`, play: (g, v) => g.gainMana(v[0]) },
-  ward: { name: 'Ward', hero: 'oracle', slots: ['arc'], target: 'none', desc: v => `Oracle blocks ${plus(v, 2)}`, play: (g, v) => g.block(g.me(), v[0] + 2) },
-  starfall: { name: 'Starfall', hero: 'oracle', slots: [], mana: 4, target: 'none', desc: () => 'Deal 7 to all', play: g => g.hitAll(7) },
+  bolt: { name: 'Bolt', hero: 'oracle', slots: ['arc'], target: 'enemy', desc: v => `Deal ${plus(v, 2)}`, play: (g, v, t) => g.hit(t, v[0] + 2) },
+  channel: { name: 'Channel', hero: 'oracle', slots: ['arc'], target: 'none', desc: v => `Gain ${plus(v, 1)} mana`, play: (g, v) => g.gainMana(v[0] + 1) },
+  ward: { name: 'Ward', hero: 'oracle', slots: ['arc'], target: 'ally', desc: v => `A hero blocks ${plus(v, 2)}`, play: (g, v, t) => g.block(t, v[0] + 2) },
+  starfall: { name: 'Starfall', hero: 'oracle', slots: [], mana: 4, target: 'none', desc: () => 'Deal 8 to all', play: g => g.hitAll(8) },
   comet: { name: 'Comet', hero: 'oracle', rarity: 'r', slots: [], mana: 7, target: 'enemy', desc: () => 'Deal 24', play: (g, v, t) => g.hit(t, 24) },
   echo: {
     name: 'Echo', hero: 'oracle', rarity: 'u', slots: ['arc'], target: 'none',
@@ -227,9 +227,9 @@ export const CARDS = {
   overload: { name: 'Overload', hero: 'oracle', rarity: 'r', slots: [], mana: 6, target: 'none', desc: () => 'Deal 4 to all, 3 times', play: g => { for (let i = 0; i < 3; i++) g.hitAll(4); } },
 
   // Pyre
-  ember: { name: 'Ember', hero: 'pyre', slots: ['atk'], target: 'enemy', desc: v => `Burn ${plus(v, 1)}`, play: (g, v, t) => g.burn(t, v[0] + 1) },
-  smolder: { name: 'Smolder', hero: 'pyre', slots: ['def'], target: 'none', desc: v => `Pyre blocks ${plus(v, 2)}`, play: (g, v) => g.block(g.me(), v[0] + 2) },
-  flashpoint: { name: 'Flashpoint', hero: 'pyre', slots: ['atk'], target: 'none', desc: v => `Burn all ${X(v)}`, play: (g, v) => g.enemies().forEach(e => g.burn(e, v[0])) },
+  ember: { name: 'Ember', hero: 'pyre', slots: ['atk'], target: 'enemy', desc: v => `Burn ${plus(v, 3)}`, play: (g, v, t) => g.burn(t, v[0] + 3) },
+  smolder: { name: 'Smolder', hero: 'pyre', slots: ['def'], target: 'ally', desc: v => `A hero blocks ${plus(v, 3)}`, play: (g, v, t) => g.block(t, v[0] + 3) },
+  flashpoint: { name: 'Flashpoint', hero: 'pyre', slots: ['atk'], target: 'none', desc: v => `Burn all ${plus(v, 2)}`, play: (g, v) => g.enemies().forEach(e => g.burn(e, v[0] + 2)) },
   wildfire: {
     name: 'Wildfire', hero: 'pyre', rarity: 'u', slots: ['atk'], target: 'enemy',
     desc: v => `Burn ${X(v)}. The others catch its burn`,
@@ -282,7 +282,7 @@ export const CARDS = {
   blackDeath: {
     name: 'Black Death', hero: 'saint', rarity: 'r', slots: ['psn', 'psn'], target: 'enemy',
     desc: (v, m) => `Poison ${sum(v, m)}. When it dies, all its poison jumps${res(m)}`,
-    help: 'Normally only half of a dying enemy\'s poison jumps to the next one.',
+    help: 'Normally only a third of a dying enemy\'s poison jumps to the next one.',
     play: (g, v, t, m) => { g.poison(t, (v[0] + v[1]) * m); t.blackDeath = true; },
   },
   frostArmor: {
@@ -373,19 +373,19 @@ export const CARDS = {
     desc: v => `Warden blocks ${X(v)}, then burn it for his block`, play: (g, v, t) => { const w = g.hero('warden'); g.block(w, v[0]); g.burn(t, w.block); },
   },
   coldRot: {
-    name: 'Cold Rot', hero: 'saint', duo: ['saint', 'rime'], rarity: 'r', slots: ['psn', 'frost'], target: 'none',
-    desc: (v, m) => `Poison all ${v?.[0] != null ? v[0] * m : 'X'}, chill all ${v?.[1] != null ? v[1] * m : 'Y'}${res(m)}`,
-    play: (g, v, t, m) => g.enemies().forEach(e => { g.poison(e, v[0] * m); g.chill(e, v[1] * m); }),
+    name: 'Cold Rot', hero: 'saint', duo: ['saint', 'rime'], rarity: 'r', slots: ['psn', 'frost'], target: 'enemy', noReso: true,
+    desc: v => `Poison ${X(v)}, chill ${X(v, 1)}`,
+    play: (g, v, t) => { g.poison(t, v[0]); g.chill(t, v[1]); },
   },
   prophecy: {
     name: 'Prophecy', hero: 'saint', duo: ['saint', 'oracle'], rarity: 'r', slots: [], mana: 2, target: 'none',
     desc: () => 'Every enemy gains half its poison', play: g => g.enemies().forEach(e => g.poison(e, Math.floor(e.poison / 2))),
   },
   feverDream: {
-    name: 'Fever Dream', hero: 'saint', duo: ['saint', 'pyre'], rarity: 'r', slots: ['psn', 'atk'], target: 'enemy',
-    desc: (v, m) => `Poison ${v?.[0] != null ? v[0] * m : 'X'}, burn ${v?.[1] != null ? v[1] * m : 'Y'}${res(m)}`,
+    name: 'Fever Dream', hero: 'saint', duo: ['saint', 'pyre'], rarity: 'r', slots: ['psn', 'atk'], target: 'enemy', noReso: true,
+    desc: v => `Poison ${X(v)}, burn ${X(v, 1)}`,
     help: 'Fever: while an enemy burns, its poison doesn\'t drop.',
-    play: (g, v, t, m) => { g.poison(t, v[0] * m); g.burn(t, v[1] * m); },
+    play: (g, v, t) => { g.poison(t, v[0]); g.burn(t, v[1]); },
   },
   hailstorm: {
     name: 'Hailstorm', hero: 'rime', duo: ['rime', 'oracle'], rarity: 'r', slots: ['frost', 'arc'], target: 'none', noReso: true,
@@ -464,7 +464,7 @@ export const CARDS = {
   },
   canker: {
     name: 'Canker', hero: 'saint', evolvedFrom: 'blight', rarity: 'e', slots: ['psn'], target: 'enemy',
-    desc: v => `Poison ${plus(v, 1)}, +2 if already poisoned`, play: (g, v, t) => g.poison(t, v[0] + 1 + (t.poison > 0 ? 2 : 0)),
+    desc: v => `Poison ${X(v)}, +2 if already poisoned`, play: (g, v, t) => g.poison(t, v[0] + (t.poison > 0 ? 2 : 0)),
   },
   restore: {
     name: 'Restore', hero: 'saint', evolvedFrom: 'mend', rarity: 'e', slots: ['def'], target: 'none',
@@ -476,7 +476,7 @@ export const CARDS = {
   },
   chokingMist: {
     name: 'Choking Mist', hero: 'saint', evolvedFrom: 'miasma', rarity: 'e', slots: ['psn'], target: 'none',
-    desc: v => `Poison all ${X(v)}, heal all 1`, play: (g, v) => { g.enemies().forEach(e => g.poison(e, v[0])); g.heroes().forEach(h => g.heal(h, 1)); },
+    desc: v => `Poison all ${v ? Math.max(1, v[0] - 1) : 'X-1'}, heal all 1`, play: (g, v) => { g.enemies().forEach(e => g.poison(e, Math.max(1, v[0] - 1))); g.heroes().forEach(h => g.heal(h, 1)); },
   },
   hoarfrost: {
     name: 'Hoarfrost', hero: 'rime', evolvedFrom: 'frostbite', rarity: 'e', slots: ['frost'], target: 'enemy',
@@ -494,12 +494,12 @@ export const CARDS = {
   },
   chainBolt: {
     name: 'Chain Bolt', hero: 'oracle', evolvedFrom: 'bolt', rarity: 'e', slots: ['arc'], target: 'enemy',
-    desc: v => `Deal ${plus(v, 1)}, then ${X(v)} to another`, help: 'The second hit goes to a random other enemy.',
-    play: (g, v, t) => { const rest = g.enemies().filter(e => e !== t); g.hit(t, v[0] + 1); if (rest.length) g.hit(rest[Math.floor(Math.random() * rest.length)], v[0]); },
+    desc: v => `Deal ${plus(v, 2)}, then ${X(v)} to another`, help: 'The second hit goes to a random other enemy.',
+    play: (g, v, t) => { const rest = g.enemies().filter(e => e !== t); g.hit(t, v[0] + 2); if (rest.length) g.hit(rest[Math.floor(Math.random() * rest.length)], v[0]); },
   },
   wellspring: {
     name: 'Wellspring', hero: 'oracle', evolvedFrom: 'channel', rarity: 'e', slots: ['arc'], target: 'none',
-    desc: v => `Gain ${X(v)} mana and a reroll`, play: (g, v) => { g.gainMana(v[0]); g.gainReroll(); },
+    desc: v => `Gain ${plus(v, 1)} mana and a reroll`, play: (g, v) => { g.gainMana(v[0] + 1); g.gainReroll(); },
   },
   aegis: {
     name: 'Aegis', hero: 'oracle', evolvedFrom: 'ward', rarity: 'e', slots: ['arc'], target: 'none',
@@ -507,19 +507,19 @@ export const CARDS = {
   },
   meteorShower: {
     name: 'Meteor Shower', hero: 'oracle', evolvedFrom: 'starfall', rarity: 'e', slots: [], mana: 4, target: 'none',
-    desc: () => 'Deal 7 to all, 2 mana per kill', play: g => { const before = g.enemies(); g.hitAll(7); g.gainMana(2 * before.filter(e => e.hp <= 0).length); },
+    desc: () => 'Deal 8 to all, 2 mana per kill', play: g => { const before = g.enemies(); g.hitAll(8); g.gainMana(2 * before.filter(e => e.hp <= 0).length); },
   },
   kindle: {
     name: 'Kindle', hero: 'pyre', evolvedFrom: 'ember', rarity: 'e', slots: ['atk'], target: 'enemy',
-    desc: v => `Burn ${plus(v, 1)}, the rest burn 1`, play: (g, v, t) => { g.burn(t, v[0] + 1); g.enemies().filter(e => e !== t).forEach(e => g.burn(e, 1)); },
+    desc: v => `Burn ${plus(v, 3)}, the rest burn 1`, play: (g, v, t) => { g.burn(t, v[0] + 3); g.enemies().filter(e => e !== t).forEach(e => g.burn(e, 1)); },
   },
   embershield: {
-    name: 'Embershield', hero: 'pyre', evolvedFrom: 'smolder', rarity: 'e', slots: ['def'], target: 'none',
-    desc: v => `Pyre blocks ${plus(v, 2)}, burn all 1`, play: (g, v) => { g.block(g.me(), v[0] + 2); g.enemies().forEach(e => g.burn(e, 1)); },
+    name: 'Embershield', hero: 'pyre', evolvedFrom: 'smolder', rarity: 'e', slots: ['def'], target: 'ally',
+    desc: v => `A hero blocks ${plus(v, 3)}, burn all 1`, play: (g, v, t) => { g.block(t, v[0] + 3); g.enemies().forEach(e => g.burn(e, 1)); },
   },
   firestorm: {
     name: 'Firestorm', hero: 'pyre', evolvedFrom: 'flashpoint', rarity: 'e', slots: ['atk'], target: 'none',
-    desc: v => `Burn all ${X(v)}, deal 2 to all`, play: (g, v) => { g.enemies().forEach(e => g.burn(e, v[0])); g.hitAll(2); },
+    desc: v => `Burn all ${plus(v, 2)}, deal 2 to all`, play: (g, v) => { g.enemies().forEach(e => g.burn(e, v[0] + 2)); g.hitAll(2); },
   },
 };
 
@@ -647,7 +647,7 @@ export const EVENTS = {
 // door), and a guardian. Every door is a fight except 'quiet', which costs a torch.
 export const REGIONS = {
   ribcage: {
-    name: 'The Ribcage', rule: 'Bone armor: enemies start every fight with 5 block.',
+    name: 'The Ribcage', rule: 'Bone armor: every fight, enemies and heroes start with 5 block.',
     faces: ['card', 'card', 'heal', 'engrave', 'engrave', 'quiet'], guardian: ['knight', 'knight'], guardianTricks: [['plate'], ['plate']],
   },
   lungs: {
@@ -655,11 +655,11 @@ export const REGIONS = {
     faces: ['card', 'heal', 'heal', 'engrave', 'card', 'quiet'], guardian: ['cantor', 'tick'], guardianTricks: [['offering'], []],
   },
   gut: {
-    name: 'The Gut', rule: 'Bile: enemies have 25% more HP, but every hero heals 3 after each fight.',
+    name: 'The Gut', rule: 'Bile: enemies have 25% more HP, but every hero heals 2 after each fight.',
     faces: ['card', 'card', 'engrave', 'engrave', 'heal', 'quiet'], guardian: ['hound'], guardianTricks: [['thief']],
   },
   eye: {
-    name: 'The Eye', rule: 'Glare: enemies hit 1 harder, but any face showing 1 counts as 3.',
+    name: 'The Eye', rule: 'Glare: enemies hit 1 harder, but any face showing 1 or 2 counts as 3.',
     faces: ['card', 'card', 'heal', 'card', 'engrave', 'engrave'], guardian: ['hound'], guardianTricks: [['seal']],
   },
 };
@@ -677,15 +677,14 @@ export const PRIZES = {
 export const UNLOCKS = [
   { id: 'pyre', cost: 10, name: 'Pyre', desc: 'A new hero who sets enemies on fire: they burn when they attack.' },
   { id: 'torch', cost: 8, name: 'Torchbearer', desc: 'Start every run with 1 extra torch.' },
-  { id: 'hp1', cost: 8, name: 'Thick Bones I', desc: 'Heroes start runs with +3 max HP.' },
-  { id: 'hp2', cost: 16, name: 'Thick Bones II', desc: 'Another +3 max HP.', requires: 'hp1' },
+  { id: 'hp1', cost: 8, name: 'Thick Bones', desc: 'Heroes start runs with +3 max HP.' },
   { id: 'steady', cost: 12, name: 'Steady Hand', desc: '+1 reroll on the first turn of every fight.' },
 ];
 
 // Brittle: a frozen enemy takes double from any single hit this big.
 export const BRITTLE = 5;
 export const ORACLE_MANA = 2;
-export const GUT_HEAL = 3;
+export const GUT_HEAL = 2;
 // Card rewards by room: weights per card of each rarity, the chance that one of the three is a duo card,
 // and whether a rare is guaranteed.
 export const DROPS = {

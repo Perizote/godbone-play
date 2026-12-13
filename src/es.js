@@ -16,10 +16,10 @@ const CARD_ES = {
     name: 'Burla', desc: v => `Bloquea ${plus(v, 2)}, provoca, devuelve ${X(v)}`,
     help: 'Los enemigos que iban a atacar a un solo héroe atacan al Celador. Él devuelve el golpe a cada uno que le acierte.',
   },
-  canker: { name: 'Cancro', desc: v => `Envenena ${plus(v, 1)}, +2 si ya tiene veneno` },
+  canker: { name: 'Cancro', desc: v => `Envenena ${X(v)}, +2 si ya tiene veneno` },
   restore: { name: 'Restaurar', desc: v => `Cura al más débil ${plus(v, 2)}, bloquea ${X(v)}` },
   grace: { name: 'Gracia', desc: v => `Envenena ${X(v)}, cura ${X(v)} al más débil` },
-  chokingMist: { name: 'Niebla tóxica', desc: v => `Envenena ${X(v)} a todos, cura 1 a todos` },
+  chokingMist: { name: 'Niebla tóxica', desc: v => `Envenena ${v ? Math.max(1, v[0] - 1) : 'X-1'} a todos, cura 1 a todos` },
   hoarfrost: {
     name: 'Escarcha', desc: v => `Inflige ${X(v)}, enfría ${X(v)}. Con 6 de frío, congela`,
     help: 'Si su frío llega a 6 o más, se congela y pierde su siguiente turno.',
@@ -29,15 +29,15 @@ const CARD_ES = {
     name: 'Esquirlas', desc: v => `Inflige ${X(v)}, ×3 si está frío. ${X(v)} al resto`,
     help: 'Triple de daño a un enemigo frío o congelado. Los demás enemigos reciben la cantidad normal.',
   },
-  chainBolt: { name: 'Rayo en cadena', desc: v => `Inflige ${plus(v, 1)}, luego ${X(v)} a otro`, help: 'El segundo golpe va a otro enemigo al azar.' },
-  wellspring: { name: 'Manantial', desc: v => `Gana ${X(v)} de maná y un relanzamiento` },
+  chainBolt: { name: 'Rayo en cadena', desc: v => `Inflige ${plus(v, 2)}, luego ${X(v)} a otro`, help: 'El segundo golpe va a otro enemigo al azar.' },
+  wellspring: { name: 'Manantial', desc: v => `Gana ${plus(v, 1)} de maná y un relanzamiento` },
   aegis: { name: 'Escudo arcano', desc: v => `Oráculo bloquea ${plus(v, 2)}, el más débil ${X(v)}` },
-  meteorShower: { name: 'Meteoros', desc: () => 'Inflige 7 a todos, 2 de maná por muerte' },
-  kindle: { name: 'Prender', desc: v => `Quema ${plus(v, 1)}, el resto quema 1` },
-  embershield: { name: 'Escudo de brasas', desc: v => `Pira bloquea ${plus(v, 2)}, quema 1 a todos` },
-  firestorm: { name: 'Tormenta de fuego', desc: v => `Quema ${X(v)} a todos, inflige 2 a todos` },
+  meteorShower: { name: 'Meteoros', desc: () => 'Inflige 8 a todos, 2 de maná por muerte' },
+  kindle: { name: 'Prender', desc: v => `Quema ${plus(v, 3)}, el resto quema 1` },
+  embershield: { name: 'Escudo de brasas', desc: v => `Un héroe bloquea ${plus(v, 3)}, quema 1 a todos` },
+  firestorm: { name: 'Tormenta de fuego', desc: v => `Quema ${plus(v, 2)} a todos, inflige 2 a todos` },
 
-  strike: { name: 'Golpe', desc: v => `Inflige ${X(v)}` },
+  strike: { name: 'Golpe', desc: v => `Inflige ${plus(v, 1)}` },
   guard: { name: 'Guardia', desc: v => `Un héroe bloquea ${plus(v, 2)}` },
   provoke: {
     name: 'Provocar', desc: v => `Bloquea ${plus(v, 2)} y provoca`,
@@ -51,9 +51,9 @@ const CARD_ES = {
     help: 'Todo el bloqueo del Celador dura también tu siguiente turno en vez de desaparecer.',
   },
 
-  blight: { name: 'Plaga', desc: v => `Envenena ${plus(v, 1)}` },
-  mend: { name: 'Sanar', desc: v => `Cura al más débil ${plus(v, 2)}` },
-  miasma: { name: 'Miasma', desc: v => `Envenena ${X(v)} a todos` },
+  blight: { name: 'Plaga', desc: v => `Envenena ${X(v)}` },
+  mend: { name: 'Sanar', desc: v => `Cura al más débil ${plus(v, 1)}` },
+  miasma: { name: 'Miasma', desc: v => `Envenena ${v ? Math.max(1, v[0] - 1) : 'X-1'} a todos` },
   contagion: { name: 'Contagio', desc: v => `Envenena ${X(v)}, duplica su veneno` },
   mercy: { name: 'Piedad', desc: v => `Envenena ${X(v)}, cura 2 al más débil` },
   rotBurst: { name: 'Estallido pútrido', desc: v => `Inflige su veneno + ${X(v)}` },
@@ -73,10 +73,10 @@ const CARD_ES = {
   blizzard: { name: 'Ventisca', desc: v => `Enfría ${X(v)} y daña 1 a todos` },
   icicle: { name: 'Carámbano', desc: v => `Inflige ${times(v, 2)}` },
 
-  bolt: { name: 'Rayo', desc: v => `Inflige ${plus(v, 1)}` },
-  channel: { name: 'Canalizar', desc: v => `Gana ${X(v)} de maná` },
-  ward: { name: 'Égida', desc: v => `Oráculo bloquea ${plus(v, 2)}` },
-  starfall: { name: 'Lluvia de estrellas', desc: () => 'Inflige 7 a todos' },
+  bolt: { name: 'Rayo', desc: v => `Inflige ${plus(v, 2)}` },
+  channel: { name: 'Canalizar', desc: v => `Gana ${plus(v, 1)} de maná` },
+  ward: { name: 'Égida', desc: v => `Un héroe bloquea ${plus(v, 2)}` },
+  starfall: { name: 'Lluvia de estrellas', desc: () => 'Inflige 8 a todos' },
   comet: { name: 'Cometa', desc: () => 'Inflige 24' },
   echo: { name: 'Eco', desc: () => 'Repite la última carta con dados que jugaste este turno', help: 'Con los mismos números. Si su objetivo ya no está, elige otro.' },
   siphon: { name: 'Sifón', desc: v => `Inflige ${X(v)}, gana 2 de maná` },
@@ -94,9 +94,9 @@ const CARD_ES = {
   foresight: { name: 'Previsión', desc: v => `Gana un relanzamiento y ${v ? Math.max(0, v[0] - 1) : 'X-1'} de maná` },
   overload: { name: 'Sobrecarga', desc: () => 'Inflige 4 a todos, 3 veces' },
 
-  ember: { name: 'Ascua', desc: v => `Quema ${plus(v, 1)}` },
-  smolder: { name: 'Rescoldo', desc: v => `Pira bloquea ${plus(v, 2)}` },
-  flashpoint: { name: 'Ignición', desc: v => `Quema ${X(v)} a todos` },
+  ember: { name: 'Ascua', desc: v => `Quema ${plus(v, 3)}` },
+  smolder: { name: 'Rescoldo', desc: v => `Un héroe bloquea ${plus(v, 3)}` },
+  flashpoint: { name: 'Ignición', desc: v => `Quema ${plus(v, 2)} a todos` },
   wildfire: {
     name: 'Incendio', desc: v => `Quema ${X(v)}. Los demás prenden igual`,
     help: 'Tras quemarlo, cada otro enemigo arde tanto como este, salvo que ya arda más.',
@@ -117,7 +117,7 @@ const CARD_ES = {
   plagueWind: { name: 'Viento de plaga', desc: v => `Envenena ${X(v)}; los demás reciben su veneno` },
   blackDeath: {
     name: 'Peste negra', desc: (v, m) => `Envenena ${sum(v, m)}. Si muere, salta todo su veneno${res(m)}`,
-    help: 'Normalmente solo salta al siguiente enemigo la mitad del veneno de un enemigo que muere.',
+    help: 'Normalmente solo salta al siguiente enemigo un tercio del veneno de un enemigo que muere.',
   },
   frostArmor: { name: 'Armadura gélida', desc: v => `Escarcha bloquea ${plus(v, 2)}, enfría 1 a todos` },
   glaciate: { name: 'Glaciar', desc: v => `Enfría ${times(v, 2)}` },
@@ -147,11 +147,11 @@ const CARD_ES = {
   furnace: { name: 'Horno', desc: v => `Celador bloquea ${X(v)} y lo quema con su bloqueo` },
   coldRot: {
     name: 'Podredumbre fría',
-    desc: (v, m) => `Envenena ${v?.[0] != null ? v[0] * m : 'X'} y enfría ${v?.[1] != null ? v[1] * m : 'Y'} a todos${res(m)}`,
+    desc: v => `Envenena ${X(v)} y enfría ${X(v, 1)}`,
   },
   prophecy: { name: 'Profecía', desc: () => 'Cada enemigo gana la mitad de su veneno' },
   feverDream: {
-    name: 'Delirio', desc: (v, m) => `Envenena ${v?.[0] != null ? v[0] * m : 'X'}, quema ${v?.[1] != null ? v[1] * m : 'Y'}${res(m)}`,
+    name: 'Delirio', desc: v => `Envenena ${X(v)}, quema ${X(v, 1)}`,
     help: 'Fiebre: mientras un enemigo arde, su veneno no baja.',
   },
   hailstorm: { name: 'Granizada', desc: v => `Golpea a todos ${X(v)} veces por ${X(v, 1)}, cada golpe enfría 1` },
@@ -190,7 +190,7 @@ export function localize() {
     def: { name: 'Defensa', help: 'Encaja en huecos de escudo.' },
     psn: { name: 'Veneno', help: 'Encaja en huecos de veneno.' },
     frost: { name: 'Hielo', help: 'Encaja en huecos de hielo.' },
-    arc: { name: 'Arcano', help: 'Encaja en huecos arcanos. Si no lo usas al final del turno, se convierte en 1 de maná.' },
+    arc: { name: 'Arcano', help: 'Encaja en huecos arcanos. Si no lo usas al final del turno, se convierte en 2 de maná.' },
     wild: { name: 'Comodín', help: 'Encaja en cualquier hueco.' },
     blank: { name: 'Vacía', help: 'No hace nada. Grábala en algo mejor junto a un fuego.' },
     any: { name: 'Cualquiera', help: 'Admite cualquier dado que no esté vacío.' },
@@ -231,10 +231,10 @@ export function localize() {
   choices('embers', ['Descansar. Cada héroe se cura un 35%, los caídos se levantan.', 'Usar el calor para grabar una cara de dado.']);
   choices('lantern', ['Cogerlo (+1 antorcha)', 'Beber el aceite. Cada héroe se cura 6.']);
   set(REGIONS, {
-    ribcage: { name: 'El Costillar', short: 'Costillar', rule: 'Armadura de hueso: los enemigos empiezan cada combate con 5 de bloqueo.' },
+    ribcage: { name: 'El Costillar', short: 'Costillar', rule: 'Armadura de hueso: en cada combate, enemigos y héroes empiezan con 5 de bloqueo.' },
     lungs: { name: 'Los Pulmones', short: 'Pulmones', rule: 'Aire enrarecido: +1 relanzamiento cada turno, pero tienes una carta menos en la mano.' },
-    gut: { name: 'Las Entrañas', short: 'Entrañas', rule: 'Bilis: los enemigos tienen un 25% más de PV, pero cada héroe se cura 3 tras cada combate.' },
-    eye: { name: 'El Ojo', short: 'Ojo', rule: 'Mirada: los enemigos golpean 1 más fuerte, pero toda cara que muestre 1 cuenta como 3.' },
+    gut: { name: 'Las Entrañas', short: 'Entrañas', rule: 'Bilis: los enemigos tienen un 25% más de PV, pero cada héroe se cura 2 tras cada combate.' },
+    eye: { name: 'El Ojo', short: 'Ojo', rule: 'Mirada: los enemigos golpean 1 más fuerte, pero toda cara que muestre 1 o 2 cuenta como 3.' },
   });
   set(PRIZES, {
     card: { name: 'Carta', sub: 'Carta nueva', help: 'Gana el combate y añade una de tres cartas a tu mazo.' },
@@ -247,8 +247,7 @@ export function localize() {
   const unlocks = {
     pyre: ['Pira', 'Un héroe nuevo que prende fuego a los enemigos: arden cuando atacan.'],
     torch: ['Portador de antorchas', 'Empieza cada partida con 1 antorcha extra.'],
-    hp1: ['Huesos gruesos I', 'Los héroes empiezan las partidas con +3 de PV máximos.'],
-    hp2: ['Huesos gruesos II', 'Otros +3 de PV máximos.'],
+    hp1: ['Huesos gruesos', 'Los héroes empiezan las partidas con +3 de PV máximos.'],
     steady: ['Pulso firme', '+1 relanzamiento en el primer turno de cada combate.'],
   };
   UNLOCKS.forEach(u => { [u.name, u.desc] = unlocks[u.id]; });

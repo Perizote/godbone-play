@@ -242,6 +242,8 @@ const SPRITES = {
 };
 
 const ICONS = {
+  // An area hit: eight rays round a hot core, so it never reads as the single-target claw.
+  burst: ['.......k.......', '......kRk......', '.k....kRk....k.', 'kRk..kRRRk..kRk', '.kRk.kRoRk.kRk.', '..kRkRoyoRkRk..', 'kkkkRoyyyoRkkkk', 'kRRRoyywyyoRRRk', 'kkkkRoyyyoRkkkk', '..kRkRoyoRkRk..', '.kRk.kRoRk.kRk.', 'kRk..kRRRk..kRk', '.k....kRk....k.', '......kRk......', '.......k.......'],
   // Die symbols are outlined so they read on their own light die, on the gold die and on dark cards alike.
   sword: ['..........kkwk', '.........kwwbk', '........kwwbk.', '.......kwwbk..', '.k....kwwbk...', 'kyk..kwwbk....', '.kykkwwbk.....', '..kywwbk......', '...kykk.......', '..krryk.......', '.krrkkyk......', 'kyyk..kyk.....', 'kyk....k......', '.k............'],
   shield: ['uuuuuuu', 'ucccccu', 'ucccccu', 'ucccccu', '.ucccu.', '..ucu..', '...u...'],
@@ -288,3 +290,17 @@ function toDataURL(rows) {
 const build = set => Object.fromEntries(Object.entries(set).map(([k, v]) => [k, toDataURL(v)]));
 export const SPR = build(SPRITES);
 export const ICON = build(ICONS);
+
+// Five frames side by side of a ring spreading on the ground under a hero an area hit is about to reach.
+function ringSheet() {
+  const W = 32, H = 11, rows = Array.from({ length: H }, () => Array(W * 5).fill('.'));
+  const ellipse = (f, rx, ry, c) => {
+    for (let a = 0; a < 360; a += 2) {
+      const x = Math.round(15.5 + rx * Math.cos((a * Math.PI) / 180)), y = Math.round(5 + ry * Math.sin((a * Math.PI) / 180));
+      if (x >= 0 && x < W && y >= 0 && y < H) rows[y][f * W + x] = c;
+    }
+  };
+  for (let f = 0; f < 5; f++) { ellipse(f, 6.5, 1.5, 'o'); ellipse(f, 8.5 + f * 1.5, 2 + f * 0.4, f < 3 ? 'R' : 'r'); }
+  return toDataURL(rows.map(r => r.join('')));
+}
+export const RING = ringSheet();

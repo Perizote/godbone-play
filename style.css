@@ -952,3 +952,17 @@ body:not(.coaching):not(.bannering) .field:has(.msg:not(:empty)) .threat { visib
 .card .ct { -webkit-hyphens: auto; hyphens: auto; }
 /* Keywords are read at a glance, so they never break mid-word; only the filler text may. */
 .card .ct .key, .card .cn { -webkit-hyphens: manual; hyphens: manual; }
+
+/* Area attacks: a ring spreads on the ground under every hero the hit will reach. */
+.unit.hero .feet { position: relative; z-index: 0; display: flex; justify-content: center; }
+.unit.hero .name { position: relative; z-index: 1; }
+.aring { position: absolute; left: 50%; bottom: -12%; translate: -50% 0; width: 150%; aspect-ratio: 32 / 11; z-index: -1; pointer-events: none;
+  background-size: 500% 100%; background-repeat: no-repeat; image-rendering: pixelated; animation: aring .6s steps(5) infinite; }
+@keyframes aring { from { background-position: 0 0; } to { background-position: 125% 0; } }
+/* Cards shared by two heroes keep their text off the second hero's corner. */
+.card:has(.own.o2) .ct { padding-left: 6px; padding-bottom: 4px; }
+
+.update { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 6px 6px 6px 14px; border-radius: 12px;
+  background: rgba(20, 14, 30, .9); border: 1px solid rgba(240, 228, 200, .35); font-size: 14px; }
+.update span { white-space: nowrap; }
+.update .btn { width: auto; flex: none; margin: 0; }
