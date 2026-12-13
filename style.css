@@ -903,6 +903,10 @@ body:not(.coaching):not(.bannering) .field:has(.msg:not(:empty)) .threat { visib
 .chips { position: absolute; top: 50%; translate: 0 -50%; z-index: 2; display: flex; flex-direction: column; gap: 3px; }
 .chips.l { right: calc(50% + 32px); align-items: flex-end; }
 .chips.r { left: calc(50% + 32px); align-items: flex-start; }
+.row.enemies:has(> .unit:nth-child(3)) .chips.l { right: calc(50% + 24px); }
+.row.enemies:has(> .unit:nth-child(3)) .chips.r { left: calc(50% + 24px); }
+.row.enemies:has(> .unit:nth-child(3)) .chip { height: 19px; padding: 0 3px 0 2px; font-size: 17px; line-height: 16px; border-radius: 5px; }
+.row.enemies:has(> .unit:nth-child(3)) .chip .icon { width: 11px; height: 11px; }
 .row.enemies:has(> .unit:nth-child(4)) .chips.l { right: calc(50% + 14px); }
 .row.enemies:has(> .unit:nth-child(4)) .chips.r { left: calc(50% + 14px); }
 .chip { display: inline-flex; align-items: center; gap: 2px; height: 22px; padding: 0 5px 0 3px; font-size: 21px; line-height: 20px; color: var(--bone);
