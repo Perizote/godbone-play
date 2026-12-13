@@ -1,4 +1,4 @@
-// Throwaway prototype: five looks for the one primary button every screen has, each shown on real screens with its
+// Throwaway prototype: three colours of Luz astral for the one primary button every screen has, each shown on real screens with its
 // secondary and disabled buttons. The fight uses hierarchy variant 5 ("Dados a mano"). Not part of the game.
 import { SPR, ICON } from '../src/sprites.js';
 import { CARDS, HERO_BY_ID, ENEMIES, SYMBOLS, parseFace } from '../src/data.js';
@@ -11,29 +11,21 @@ if (LANG === 'es') localize();
 document.documentElement.lang = LANG;
 
 const STYLES = [
-  { id: 'gold', name: L('Gold ring', 'Anillo de oro'),
-    desc: L('Today\'s gold, refined: a thin double gold ring on the void glass, a glint crossing it now and then.',
-      'El oro de hoy, afinado: un anillo de oro fino y doble sobre el cristal del vacío, con un destello que lo cruza de vez en cuando.'),
-    calm: L('Mid-turn the ring turns to dull brass and the glint stops.', 'A mitad de turno el anillo pasa a latón apagado y el destello se detiene.') },
-  { id: 'bone', name: L('Bone', 'Hueso'),
-    desc: L('The only filled button: an ivory face with ink text, outlined and shaded like the dice. Like a checkout Pay button.',
-      'El único botón relleno: cara de marfil con letra de tinta, perfilada y sombreada como los dados. Como el botón de Pagar.'),
-    calm: L('Mid-turn the bone is aged and shadowed; when nothing is left it turns ivory and two pips light up.',
-      'A mitad de turno el hueso está viejo y en sombra; cuando no queda nada se vuelve marfil y se encienden dos puntos de dado.') },
-  { id: 'ember', name: L('Ember', 'Brasa'),
-    desc: L('Void glass with a fire low in it: an ember ring and a glow from below, with sparks climbing like the ichor.',
-      'Cristal del vacío con fuego dentro: anillo de brasa y un resplandor desde abajo, con chispas que suben como el icor.'),
-    calm: L('Mid-turn the fire is banked: a low red line, no sparks.', 'A mitad de turno el fuego está tapado: una línea roja baja, sin chispas.') },
-  { id: 'sigil', name: L('Sigil', 'Sigilo'),
-    desc: L('No new colour: the glass is framed by bone corners and two sigils, like a seal on the void. Shape tells it apart.',
-      'Sin color nuevo: el cristal lleva esquinas de hueso y dos sigilos, como un sello sobre el vacío. Lo distingue la forma.'),
-    calm: L('Mid-turn the sigils are hollow and the corners dim; when nothing is left they fill with gold.',
-      'A mitad de turno los sigilos están huecos y las esquinas apagadas; cuando no queda nada se llenan de oro.') },
-  { id: 'star', name: L('Starlight', 'Luz astral'),
-    desc: L('A filled face of pale violet starlight with ink text: the void glass turned to light. Cool, not gold.',
-      'Una cara rellena de luz de estrella violeta pálida con letra de tinta: el cristal del vacío hecho luz. Fría, no dorada.'),
-    calm: L('Mid-turn the light is dusk lilac and still; when nothing is left it brightens and its stars twinkle.',
-      'A mitad de turno la luz es lila de anochecer y quieta; cuando no queda nada se aclara y sus estrellas titilan.') },
+  { id: 'white', name: L('White star', 'Blanca'),
+    desc: L('Luz astral in cold starlight: a white face with a hint of ice, ink text. The lightest thing on screen, so nothing violet competes.',
+      'Luz astral de estrella fría: cara blanca con un toque de hielo y letra de tinta. Lo más claro de la pantalla; nada violeta compite.'),
+    calm: L('Mid-turn it is dusk slate, flat and still; when nothing is left it turns white, glows and a star twinkles.',
+      'A mitad de turno es pizarra de anochecer, plana y quieta; cuando no queda nada se vuelve blanca, brilla y titila una estrella.') },
+  { id: 'bone', name: L('Ivory', 'Marfil'),
+    desc: L('Luz astral in warm bone light: an ivory face like the dice, ink text, a soft warm halo. No gold, so omens and prizes keep it.',
+      'Luz astral de hueso tibio: cara de marfil como los dados, letra de tinta y un halo cálido suave. Sin oro: el oro sigue siendo de presagios y premios.'),
+    calm: L('Mid-turn the bone is old and shadowed; when nothing is left it whitens, glows and a star twinkles.',
+      'A mitad de turno el hueso está viejo y en sombra; cuando no queda nada se aclara, brilla y titila una estrella.') },
+  { id: 'frost', name: L('Frost', 'Escarcha'),
+    desc: L('Luz astral in ice light: a pale aqua face from the frost stars of the void, ink text. The coldest, most coloured of the three.',
+      'Luz astral de hielo: cara aguamarina pálida, como las estrellas de escarcha del vacío, con letra de tinta. La más fría y con más color.'),
+    calm: L('Mid-turn it is grey sea-green, flat and still; when nothing is left it brightens to ice, glows and a star twinkles.',
+      'A mitad de turno es verde mar grisáceo, plano y quieto; cuando no queda nada se aclara a hielo, brilla y titila una estrella.') },
 ];
 
 const SCREENS = [
@@ -42,7 +34,7 @@ const SCREENS = [
   { id: 'fight', name: L('Fight', 'Combate') },
   { id: 'rest', name: L('Rest', 'Descanso') },
   { id: 'set', name: L('Buttons', 'Botones') },
-  { id: 'all', name: L('All 5', 'Los 5') },
+  { id: 'all', name: L('All 3', 'Los 3') },
 ];
 
 const S = {

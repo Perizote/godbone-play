@@ -1,5 +1,6 @@
-/* Primary-button prototype. Page chrome, then the shared button shape, then one block per style (.s-gold, .s-bone,
-   .s-ember, .s-sigil, .s-star). Every button keeps the game's slab: the face sinks 4px onto a black slab when pressed. */
+/* Primary-button prototype. Page chrome, then the shared button shape, then Luz astral (a filled face of light with ink
+   letters) in three colours that are not violet: .s-white, .s-bone, .s-frost. Every button keeps the game's slab: the
+   face sinks 4px onto a black slab when pressed. */
 
 /* ---------- page ---------- */
 #bt-top { position: relative; z-index: 5; flex: none; display: flex; flex-direction: column; gap: 2px; padding: calc(env(safe-area-inset-top) + 3px) 6px 3px;
@@ -52,95 +53,29 @@
 .bt-pair .rr2 { flex: none; }
 
 /* ======================================================================
-   1 · Anillo de oro: today's gold, thinner and doubled, with a glint.
+   Luz astral. One look, three lights: each colour only sets the variables.
+   --f*: lit face, top to bottom; --fb: its lower bevel; --fg: its halo; --sk: specks on the face; --st: the twinkle.
+   --c*: the calm (mid-turn) face, dusk: darker, no halo, no specks, no twinkle.
    ====================================================================== */
-.s-gold .btn.pb { color: #fff1b8; text-shadow: 0 0 6px #f2c14e88, 1px 1px 0 #000;
-  background: radial-gradient(1.5px 1.5px at 7px 7px, #fff1b8 50%, #0000 51%), radial-gradient(1px 1px at calc(100% - 9px) calc(100% - 7px), #f2c14e 50%, #0000 51%),
-    radial-gradient(ellipse at 50% 30%, #42304e 0, #221830 60%, #110c1a 100%);
-  box-shadow: inset 0 0 0 1px #0b0810, inset 0 0 0 3px #f2c14e, inset 0 0 0 4px #0b0810, inset 0 0 0 5px #8a5a10, inset 0 0 14px #f2c14e33, 0 0 10px #f2c14e33, 0 4px 0 #000; }
-.s-gold .btn.pb::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: linear-gradient(105deg, #0000 40%, #fff1b855 48%, #fff8 50%, #fff1b855 52%, #0000 60%) no-repeat; background-size: 250% 100%;
-  animation: g-glint 3.6s ease-in-out infinite; }
-@keyframes g-glint { 0%, 55% { background-position: 150% 0; } 100% { background-position: -60% 0; } }
-.s-gold .btn.pb.calm { color: #dcc690; text-shadow: 1px 1px 0 #000;
-  box-shadow: inset 0 0 0 1px #0b0810, inset 0 0 0 3px #9c7c3c, inset 0 0 0 4px #0b0810, inset 0 0 0 5px #4a3418, 0 4px 0 #000; }
-.s-gold .btn.pb.calm::after, .s-gold .btn.pb:disabled::after { display: none; }
-.s-gold .btn.pb:active:not(:disabled), .s-gold .btn.pb.press { box-shadow: inset 0 0 0 1px #0b0810, inset 0 0 0 3px #fff1b8, inset 0 0 0 4px #0b0810, inset 0 0 0 5px #f2c14e, inset 0 0 18px #f2c14e66, 0 0 14px 3px #f2c14e77, 0 0 0 #000; }
-.s-gold .btn.pb:disabled { color: #6e6577; text-shadow: none; background: #120e17; box-shadow: inset 0 0 0 1px #0b0810, inset 0 0 0 3px #3a3044, 0 4px 0 #000; }
+.s-white { --f0: #ffffff; --f1: #f3f7fc; --f2: #dfe7f1; --f3: #b9c7d8; --fb: #7d8ea6; --fg: #dbe8ff77; --sk: #8fb4e0; --st: #ffffff;
+  --c0: #a4adba; --c1: #959eac; --c2: #838c9a; --c3: #6d7684; --cb: #474e5a; }
+.s-bone { --f0: #fffcf4; --f1: #f6efde; --f2: #ebe1c9; --f3: #cfc2a4; --fb: #8f8270; --fg: #fff3dc55; --sk: #b9ad94; --st: #fffcf4;
+  --c0: #aea48f; --c1: #a09681; --c2: #8f8572; --c3: #7a705f; --cb: #4f463c; }
+.s-frost { --f0: #f4feff; --f1: #def5f8; --f2: #b4e6ee; --f3: #86d0de; --fb: #3f8c9c; --fg: #7fd0e077; --sk: #4fa8bc; --st: #ffffff;
+  --c0: #8eadb3; --c1: #7f9fa6; --c2: #6d8e96; --c3: #5a7a82; --cb: #34505a; }
 
-/* ======================================================================
-   2 · Hueso: an ivory face with ink letters, drawn like a die.
-   ====================================================================== */
-.s-bone .btn.pb { color: #1a1420; text-shadow: 0 1px 0 #fff8e0aa; border: 2px solid #1a1420;
-  background: linear-gradient(180deg, #fffaf0 0 2px, #f4ecd8 2px, #efe6d0 55%, #ddd2b8 100%);
-  box-shadow: inset 0 -4px 0 #b9ad94, inset 0 0 0 1px #fff4, 0 0 12px #efe6d040, 0 4px 0 #000; }
-.s-bone .btn.pb::before, .s-bone .btn.pb::after { content: ''; position: absolute; top: 50%; margin-top: -5px; width: 6px; height: 6px; border-radius: 1px; z-index: 1;
-  background: #1a1420; box-shadow: 0 0 0 1px #f2c14e88; }
-.s-bone .btn.pb::before { left: 11px; }
-.s-bone .btn.pb::after { right: 11px; }
-.s-bone .btn.pb.calm { color: #2a2030; text-shadow: none;
-  background: linear-gradient(180deg, #c9bfa8 0 2px, #b9ad94 2px, #a89c84 60%, #958a76 100%); box-shadow: inset 0 -4px 0 #6b5f58, 0 4px 0 #000; }
-.s-bone .btn.pb.calm::before, .s-bone .btn.pb.calm::after, .s-bone .btn.pb:disabled::before, .s-bone .btn.pb:disabled::after { display: none; }
-.s-bone .btn.pb:active:not(:disabled), .s-bone .btn.pb.press { box-shadow: inset 0 -2px 0 #b9ad94, 0 0 0 2px #f2c14e88, 0 0 16px #f2c14e66, 0 0 0 #000; }
-.s-bone .btn.pb:disabled { color: #8f8270; text-shadow: none; background: #2a2230; border-color: #0b0810; box-shadow: inset 0 -3px 0 #1a1420, 0 4px 0 #000; }
-.s-bone .btn.sb:not(:disabled) { box-shadow: inset 0 0 14px #b48ee033, inset 0 0 0 1px #8f8270aa, 0 4px 0 #000; }
-
-/* ======================================================================
-   3 · Brasa: an ember fire low in the glass, sparks climbing like ichor.
-   ====================================================================== */
-.s-ember .btn.pb { color: #ffe6c8; text-shadow: 0 0 6px #e07a2ecc, 1px 1px 0 #000;
-  background: radial-gradient(ellipse 70% 80% at 50% 135%, #ffb04a 0, #e07a2e 28%, #8c2f1c 55%, #0000 80%),
-    radial-gradient(ellipse at 50% 30%, #3a2232 0, #1e1424 60%, #0e0a14 100%);
-  box-shadow: inset 0 0 0 2px #e07a2e, inset 0 0 0 3px #3a1408, inset 0 -6px 10px #e07a2e55, 0 0 12px #e07a2e44, 0 4px 0 #000;
-  animation: e-flick 2.2s steps(3) infinite; }
-@keyframes e-flick { 50% { box-shadow: inset 0 0 0 2px #ffa24a, inset 0 0 0 3px #3a1408, inset 0 -8px 14px #e07a2e88, 0 0 16px #e07a2e66, 0 4px 0 #000; } }
-.s-ember .btn.pb::before, .s-ember .btn.pb::after { content: ''; position: absolute; bottom: 4px; width: 2px; height: 2px; z-index: 1; background: #f2c14e; box-shadow: 0 0 3px #f2c14e;
-  animation: e-spark 1.9s linear infinite; }
-.s-ember .btn.pb::before { left: 24%; }
-.s-ember .btn.pb::after { left: 71%; animation-delay: .8s; }
-@keyframes e-spark { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(3px, -34px); opacity: 0; } }
-.s-ember .btn.pb.calm { color: #e8cdb6; text-shadow: 1px 1px 0 #000; animation: none;
-  background: radial-gradient(ellipse 60% 40% at 50% 130%, #a8401c 0, #5a1e14 50%, #0000 80%), radial-gradient(ellipse at 50% 30%, #2e1e2c 0, #1a1220 60%, #0e0a14 100%);
-  box-shadow: inset 0 0 0 2px #8a4a28, inset 0 0 0 3px #1a0a06, 0 4px 0 #000; }
-.s-ember .btn.pb.calm::before, .s-ember .btn.pb.calm::after, .s-ember .btn.pb:disabled::before, .s-ember .btn.pb:disabled::after { display: none; }
-.s-ember .btn.pb:active:not(:disabled), .s-ember .btn.pb.press { animation: none; box-shadow: inset 0 0 0 2px #ffd08a, inset 0 0 0 3px #3a1408, inset 0 -10px 18px #ffa24a99, 0 0 18px 3px #e07a2e88, 0 0 0 #000; }
-.s-ember .btn.pb:disabled { animation: none; color: #6e6577; text-shadow: none; background: #120e17; box-shadow: inset 0 0 0 2px #3a3044, 0 4px 0 #000; }
-
-/* ======================================================================
-   4 · Sigilo: the void glass in a bone frame, two sigils at its sides.
-   ====================================================================== */
-.s-sigil .btn.pb { --bc: #efe6d0; --sg: #f2c14e; color: #f6f0e2; text-shadow: 0 0 6px #b48ee0aa, 1px 1px 0 #000;
-  background:
-    linear-gradient(var(--bc), var(--bc)) left 4px top 4px / 12px 2px no-repeat, linear-gradient(var(--bc), var(--bc)) left 4px top 4px / 2px 10px no-repeat,
-    linear-gradient(var(--bc), var(--bc)) right 4px top 4px / 12px 2px no-repeat, linear-gradient(var(--bc), var(--bc)) right 4px top 4px / 2px 10px no-repeat,
-    linear-gradient(var(--bc), var(--bc)) left 4px bottom 4px / 12px 2px no-repeat, linear-gradient(var(--bc), var(--bc)) left 4px bottom 4px / 2px 10px no-repeat,
-    linear-gradient(var(--bc), var(--bc)) right 4px bottom 4px / 12px 2px no-repeat, linear-gradient(var(--bc), var(--bc)) right 4px bottom 4px / 2px 10px no-repeat,
-    radial-gradient(1.5px 1.5px at 30% 30%, #e6daf5 50%, #0000 51%), radial-gradient(1px 1px at 70% 75%, #b48ee0 50%, #0000 51%),
-    radial-gradient(ellipse at 50% 40%, #3a2656 0, #1e1530 60%, #0e0a18 100%);
-  box-shadow: inset 0 0 0 1px #c9bfa866, inset 0 0 14px #b48ee044, 0 0 10px #efe6d022, 0 4px 0 #000; }
-.s-sigil .btn.pb::before, .s-sigil .btn.pb::after { content: ''; flex: none; width: 8px; height: 8px; margin: 0 4px; z-index: 1; rotate: 45deg;
-  background: var(--sg); border: 1px solid #1a1420; box-shadow: 0 0 6px var(--sg); animation: sg-pulse 2.6s ease-in-out infinite; }
-@keyframes sg-pulse { 50% { box-shadow: 0 0 10px 2px var(--sg); } }
-.s-sigil .btn.pb.calm { --bc: #8f8270; color: #d9cfbb; text-shadow: 1px 1px 0 #000; box-shadow: inset 0 0 0 1px #6b5f5866, 0 4px 0 #000; }
-.s-sigil .btn.pb.calm::before, .s-sigil .btn.pb.calm::after { background: #0000; border: 2px solid #8f8270; box-shadow: none; animation: none; }
-.s-sigil .btn.pb:active:not(:disabled), .s-sigil .btn.pb.press { --bc: #fff1b8; box-shadow: inset 0 0 0 1px #f2c14e, inset 0 0 18px #f2c14e44, 0 0 12px 2px #f2c14e55, 0 0 0 #000; }
-.s-sigil .btn.pb:disabled { --bc: #3a3044; color: #6e6577; text-shadow: none; box-shadow: inset 0 0 0 1px #30223a, 0 4px 0 #000; }
-.s-sigil .btn.pb:disabled::before, .s-sigil .btn.pb:disabled::after { background: #0000; border: 2px solid #3a3044; box-shadow: none; animation: none; }
-
-/* ======================================================================
-   5 · Luz astral: the void glass turned to light, ink letters on pale violet.
-   ====================================================================== */
-.s-star .btn.pb { color: #1a1420; text-shadow: 0 1px 0 #ffffff88; border: 2px solid #1a1420;
-  background: radial-gradient(1.5px 1.5px at 9px 8px, #fff 50%, #0000 51%), radial-gradient(1.5px 1.5px at calc(100% - 12px) 70%, #fff 50%, #0000 51%),
-    radial-gradient(1px 1px at 30% 80%, #fff 50%, #0000 51%), radial-gradient(1px 1px at 78% 22%, #fff 50%, #0000 51%),
-    linear-gradient(180deg, #fbf7ff 0 2px, #ece2fa 2px, #d6c2f4 55%, #b997e6 100%);
-  box-shadow: inset 0 -4px 0 #8a68c0, 0 0 14px #b48ee077, 0 4px 0 #000; }
-.s-star .btn.pb::after { content: ''; position: absolute; z-index: 1; left: calc(100% - 22px); top: 6px; width: 7px; height: 7px; pointer-events: none;
-  background: linear-gradient(#fff, #fff) 50% 0 / 1px 100% no-repeat, linear-gradient(#fff, #fff) 0 50% / 100% 1px no-repeat;
-  filter: drop-shadow(0 0 2px #fff); animation: st-twinkle 2.4s ease-in-out infinite; }
+:is(.s-white, .s-bone, .s-frost) .btn.pb { color: #1a1420; text-shadow: 0 1px 0 #ffffff88; border: 2px solid #1a1420;
+  background: radial-gradient(1.5px 1.5px at 9px 70%, var(--sk) 50%, #0000 51%), radial-gradient(1px 1px at 26% 78%, var(--sk) 50%, #0000 51%),
+    radial-gradient(1px 1px at 81% 80%, var(--sk) 50%, #0000 51%), radial-gradient(1.5px 1.5px at calc(100% - 9px) 64%, var(--sk) 50%, #0000 51%),
+    linear-gradient(180deg, var(--f0) 0 2px, var(--f1) 2px, var(--f2) 55%, var(--f3) 100%);
+  box-shadow: inset 0 -4px 0 var(--fb), 0 0 14px var(--fg), 0 4px 0 #000; }
+:is(.s-white, .s-bone, .s-frost) .btn.pb::after { content: ''; position: absolute; z-index: 1; left: calc(100% - 22px); top: 5px; width: 7px; height: 7px; pointer-events: none;
+  background: linear-gradient(var(--st), var(--st)) 50% 0 / 1px 100% no-repeat, linear-gradient(var(--st), var(--st)) 0 50% / 100% 1px no-repeat;
+  filter: drop-shadow(0 0 1px var(--fb)) drop-shadow(0 0 2px var(--st)); animation: st-twinkle 2.4s ease-in-out infinite; }
 @keyframes st-twinkle { 0%, 100% { opacity: .2; scale: .6; } 50% { opacity: 1; scale: 1.2; } }
-.s-star .btn.pb.calm { color: #1a1420; text-shadow: none;
-  background: linear-gradient(180deg, #b8a8d0 0 2px, #a898c0 2px, #9482b0 60%, #7a6a94 100%); box-shadow: inset 0 -4px 0 #54466c, 0 4px 0 #000; }
-.s-star .btn.pb.calm::after, .s-star .btn.pb:disabled::after { display: none; }
-.s-star .btn.pb:active:not(:disabled), .s-star .btn.pb.press { box-shadow: inset 0 -2px 0 #8a68c0, 0 0 0 2px #e6daf5, 0 0 20px 4px #b48ee0aa, 0 0 0 #000; }
-.s-star .btn.pb:disabled { color: #6e6577; text-shadow: none; background: #1d1726; border-color: #0b0810; box-shadow: inset 0 -3px 0 #120e17, 0 4px 0 #000; }
+:is(.s-white, .s-bone, .s-frost) .btn.pb.calm { text-shadow: none;
+  background: linear-gradient(180deg, var(--c0) 0 2px, var(--c1) 2px, var(--c2) 60%, var(--c3) 100%); box-shadow: inset 0 -4px 0 var(--cb), 0 4px 0 #000; }
+:is(.s-white, .s-bone, .s-frost) .btn.pb.calm::after, :is(.s-white, .s-bone, .s-frost) .btn.pb:disabled::after { display: none; }
+:is(.s-white, .s-bone, .s-frost) .btn.pb:active:not(:disabled), :is(.s-white, .s-bone, .s-frost) .btn.pb.press {
+  box-shadow: inset 0 -2px 0 var(--fb), 0 0 0 2px var(--f0), 0 0 20px 4px var(--fg), 0 0 0 #000; }
+:is(.s-white, .s-bone, .s-frost) .btn.pb:disabled { color: #6e6577; text-shadow: none; background: #1d1726; border-color: #0b0810; box-shadow: inset 0 -3px 0 #120e17, 0 4px 0 #000; }
