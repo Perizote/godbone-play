@@ -5,7 +5,7 @@ import {
 } from './data.js';
 import { localize, MOVES } from './es.js';
 
-const VERSION = 'v4.79';
+const VERSION = 'v4.80';
 const SAVE_KEY = 'godbone.run.v3b';
 const PROFILE_KEY = 'godbone.profile.v1';
 const ROOMS_PER_REGION = 3;
@@ -23,6 +23,7 @@ let S = null;
 let uid = 1;
 let info = null;
 let evolvePick = null;
+let rewardSel = null;
 const F = () => S.fight;
 const heroDef = h => HERO_BY_ID[h.id];
 const heroById = id => S.heroes.find(h => h.id === id);
@@ -1863,6 +1864,7 @@ function endRun(win) {
 
 function takeCard(id) {
   if (S.phase !== 'reward') return;
+  rewardSel = null;
   log('card', { took: id || null, offered: S.reward.cards, from: S.reward.from });
   if (id === 'evolve') { S.phase = 'evolve'; S.evolveFrom = 'reward'; return render(); }
   if (id === 'mend') healAll();
@@ -2812,12 +2814,20 @@ function rewardScreen() {
     return `<div class="screen center">${icon('heart').replace('class="icon"', 'class="icon huge"')}<h2>${L('The marrow mends', 'La médula sana')}</h2>${partyHtml()}
       <p>${L('Every hero heals 35%. Fallen heroes rise.', 'Cada héroe se cura un 35%. Los caídos se levantan.')}</p><button class="btn primary" data-a="card-reward" data-id="">${L('Continue', 'Continuar')}</button></div>`;
   }
-  return `<div class="screen center"><h2>${L('The bones yield', 'Los huesos ceden')}</h2>${partyHtml()}<p>${L('Pick one.', 'Elige una.')}</p>
-    <div class="rewards">${r.cards.map(id => cardHtml(id, `data-a="card-reward" data-id="${id}" data-info="rcard:${id}"`, 'big')).join('')}</div>
-    ${r.mendOption || evolvable() ? `<div class="reward-alts">
-      ${r.mendOption ? `<button class="btn alt" data-a="card-reward" data-id="mend">${icon('heart')}<b>${L('Heal', 'Curar')}</b><small>${L('Every hero 35%', 'A cada héroe un 35%')}</small></button>` : ''}
-      ${evolvable() ? `<button class="btn alt" data-a="card-reward" data-id="evolve">${icon('sprout')}<b>${L('Evolve', 'Evolucionar')}</b><small>${L('Upgrade a card you have', 'Mejora una carta tuya')}</small></button>` : ''}
-    </div>` : ''}
+  // One choice among cards, Heal and Evolve: every option is a card, tapping one marks it and the button takes it.
+  const opts = [...r.cards, ...(r.mendOption ? ['mend'] : []), ...(evolvable() ? ['evolve'] : [])];
+  if (!opts.includes(rewardSel)) rewardSel = null;
+  const pick = id => `data-a="reward-pick" data-id="${id}"`;
+  const optCard = (id, ic, hc, name, text) => `<button class="card big opt-card${rewardSel === id ? ' picked' : ''}" style="--hc:${hc}" ${pick(id)}>
+    <span class="cn">${name}</span><div class="opt-art">${icon(ic)}</div><div class="ct">${text}</div></button>`;
+  const takeLabel = !rewardSel ? L('Pick one', 'Elige una') : rewardSel === 'mend' ? L('Heal every hero', 'Curar a todos')
+    : rewardSel === 'evolve' ? L('Evolve a card', 'Evolucionar una carta') : L(`Take ${CARDS[rewardSel].name}`, `Coger ${CARDS[rewardSel].name}`);
+  return `<div class="screen center"><h2>${L('The bones yield', 'Los huesos ceden')}</h2>${partyHtml()}
+    <p>${L(`Pick one of the ${opts.length}.`, `Elige una de las ${opts.length}.`)}</p>
+    <div class="rewards${rewardSel ? ' has-pick' : ''}">${r.cards.map(id => cardHtml(id, `${pick(id)} data-info="rcard:${id}"`, `big${rewardSel === id ? ' picked' : ''}`)).join('')}
+      ${r.mendOption ? optCard('mend', 'heart', '#e06c8a', L('Heal', 'Curar'), L('Every hero 35%', 'A cada héroe un 35%')) : ''}
+      ${evolvable() ? optCard('evolve', 'sprout', '#f2c14e', L('Evolve', 'Evolucionar'), L('Upgrade a card you have', 'Mejora una carta tuya')) : ''}</div>
+    <button class="btn primary take" data-a="card-reward" data-id="${rewardSel ?? ''}"${rewardSel ? '' : ' disabled'}>${takeLabel}</button>
     <button class="btn small" data-a="card-reward" data-id="">${L('Skip', 'Saltar')}</button></div>`;
 }
 
@@ -3485,6 +3495,7 @@ app.addEventListener('click', e => {
     reroll,
     end: endTurn,
     'card-reward': () => takeCard(id),
+    'reward-pick': () => { if (S.phase === 'reward') { rewardSel = rewardSel === id ? null : id; log('reward_pick', { id: rewardSel }); render(); } },
     engrave: () => takeEngrave(i),
     event: () => eventChoice(id),
     evolve: () => evolveCard(id),
