@@ -347,7 +347,10 @@ b { font-weight: normal; }
 .kw { position: absolute; bottom: 1px; left: 3px; font-size: 13px; line-height: 12px; padding: 0 2px; color: var(--bone); background: var(--ink); }
 .die.mini .kw { font-size: 10px; line-height: 9px; bottom: 0; left: 1px; }
 .kw-v { background: #3d5a1e; } .kw-g { background: #2b4a7a; } .kw-e { background: #4f3672; }
-.hblock { position: absolute; top: 0; right: 8px; display: flex; align-items: center; gap: 1px; font-size: 16px; line-height: 16px; color: var(--def); text-shadow: 1px 1px 0 #000; }
+.hchips { position: absolute; top: 0; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.hblock, .hflames { display: flex; align-items: center; gap: 1px; font-size: 16px; line-height: 16px; color: var(--def); text-shadow: 1px 1px 0 #000; }
+.hflames { color: #ffc27a; }
+.hflames .icon { width: 14px; height: 14px; }
 .die.mini.changed { box-shadow: 0 0 0 2px var(--gold); }
 
 /* v3: route through the body */
@@ -899,6 +902,8 @@ body:not(.coaching):not(.bannering) .field:has(.msg:not(:empty)) .threat { visib
 .intent .to { font-size: 18px; color: var(--ash); margin: 0 -1px 0 1px; }
 .intent .to + .mini-hero { margin-left: 0; }
 .hp i.lose.psn { background: #c6f08a; }
+.hp i.lose.fire { background: #ffb36b; }
+.fireminus { font-size: 15px; line-height: 14px; color: var(--ember); text-shadow: 1px 1px 0 #000; }
 .psnminus { font-size: 15px; line-height: 14px; color: var(--psn); text-shadow: 1px 1px 0 #000; }
 .chips { position: absolute; top: 50%; translate: 0 -50%; z-index: 2; display: flex; flex-direction: column; gap: 3px; }
 .chips.l { right: calc(50% + 32px); align-items: flex-end; }
@@ -970,3 +975,8 @@ body:not(.coaching):not(.bannering) .field:has(.msg:not(:empty)) .threat { visib
   background: rgba(20, 14, 30, .9); border: 1px solid rgba(240, 228, 200, .35); font-size: 14px; }
 .update span { white-space: nowrap; }
 .update .btn { width: auto; flex: none; margin: 0; }
+
+/* A hero in flames: warm light pulses from the ground under it. */
+.unit.hero.aflame .feet::before { content: ''; position: absolute; left: 50%; bottom: -8%; translate: -50% 0; width: 140%; height: 70%; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 50% 55% at 50% 100%, #ff9a3c99 0, #e0562a44 45%, transparent 75%); animation: aflame 1.4s ease-in-out infinite alternate; }
+@keyframes aflame { from { opacity: .65; scale: 1 .92; } to { opacity: 1; scale: 1.04 1.06; } }

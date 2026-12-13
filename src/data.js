@@ -75,8 +75,8 @@ export const HEROES = [
   },
   {
     id: 'pyre', name: 'Pyre', maxHp: 27, sprite: 'pyre', color: '#e07a2e', unlock: 'pyre',
-    role: 'Sets enemies on fire: a burning enemy hurts itself every time it attacks.',
-    dice: [['a2', 'a3', 'a3', 'a4', 'd2', '-'], ['a2', 'a3', 'a3', 'a4', 'd2', '-']],
+    role: 'Covers your heroes in a flame cloak: an enemy that hits them gets burned.',
+    dice: [['a1', 'a2', 'a3', 'a2', 'd2', '-'], ['a1', 'a2', 'a3', 'a2', 'd2', '-']],
     boons: ['a3', 'a4', 'd3'],
     deck: ['ember', 'ember', 'smolder', 'flashpoint'],
     pool: ['wildfire', 'ashCloud', 'immolate', 'scorch', 'fanFlames', 'detonate', 'inferno', 'eternalFlame'],
@@ -227,14 +227,14 @@ export const CARDS = {
   overload: { name: 'Overload', hero: 'oracle', rarity: 'r', slots: [], mana: 6, target: 'none', desc: () => 'Deal 4 to all, 3 times', play: g => { for (let i = 0; i < 3; i++) g.hitAll(4); } },
 
   // Pyre
-  ember: { name: 'Ember', hero: 'pyre', slots: ['atk'], target: 'enemy', desc: v => `Burn ${plus(v, 3)}`, play: (g, v, t) => g.burn(t, v[0] + 3) },
+  ember: { name: 'Ember', hero: 'pyre', slots: ['atk'], target: 'ally', desc: v => `Flame cloak ${plus(v, 3)} on a hero`, play: (g, v, t) => g.flames(t, v[0] + 3) },
   smolder: { name: 'Smolder', hero: 'pyre', slots: ['def'], target: 'ally', desc: v => `A hero blocks ${plus(v, 3)}`, play: (g, v, t) => g.block(t, v[0] + 3) },
-  flashpoint: { name: 'Flashpoint', hero: 'pyre', slots: ['atk'], target: 'none', desc: v => `Burn all ${plus(v, 2)}`, play: (g, v) => g.enemies().forEach(e => g.burn(e, v[0] + 2)) },
+  flashpoint: { name: 'Flashpoint', hero: 'pyre', slots: ['atk'], target: 'none', desc: v => `Flame cloak ${plus(v, 2)} on all heroes`, play: (g, v) => g.heroes().forEach(h => g.flames(h, v[0] + 2)) },
   wildfire: {
-    name: 'Wildfire', hero: 'pyre', rarity: 'u', slots: ['atk'], target: 'enemy',
-    desc: v => `Burn ${X(v)}. The others catch its burn`,
-    help: 'After the burn, every other enemy burns as much as this one, unless it already burns more.',
-    play: (g, v, t) => { g.burn(t, v[0]); g.enemies().filter(e => e !== t && e.burn < t.burn).forEach(e => g.burn(e, t.burn - e.burn)); },
+    name: 'Wildfire', hero: 'pyre', rarity: 'u', slots: ['atk'], target: 'ally',
+    desc: v => `Flame cloak ${X(v)} on a hero. The others match it`,
+    help: 'Then every other hero\'s cloak is as strong as this one, unless it is already stronger.',
+    play: (g, v, t) => { g.flames(t, v[0]); g.heroes().filter(h => h !== t && h.flames < t.flames).forEach(h => g.flames(h, t.flames - h.flames)); },
   },
   ashCloud: {
     name: 'Ash Cloud', hero: 'pyre', slots: ['def'], target: 'none',
@@ -242,20 +242,22 @@ export const CARDS = {
   },
   immolate: {
     name: 'Immolate', hero: 'pyre', rarity: 'u', slots: ['any'], target: 'none',
-    desc: v => `Deal ${X(v)} to all, burn all ${X(v)}. Pyre takes 3`,
-    play: (g, v) => { g.hitAll(v[0]); g.enemies().forEach(e => g.burn(e, v[0])); g.hurtHero(g.me(), 3); },
+    desc: v => `Deal ${X(v)} to all, flame cloak ${X(v)} on all heroes. Pyre takes 3`,
+    play: (g, v) => { g.hitAll(v[0]); g.heroes().forEach(h => g.flames(h, v[0])); g.hurtHero(g.me(), 3); },
   },
   scorch: {
     name: 'Scorch', hero: 'pyre', slots: ['atk'], target: 'enemy',
-    desc: v => `Burn ${X(v)}, double if it's about to attack`, play: (g, v, t) => g.burn(t, g.attacking(t) ? v[0] * 2 : v[0]),
+    desc: v => `Flame cloak ${times(v, 2)} on the heroes it attacks`, help: 'Pick an enemy: every hero its shown attack will hit gets the cloak. Nothing if it isn\'t attacking.',
+    play: (g, v, t) => g.targetOf(t).forEach(h => g.flames(h, v[0] * 2)),
   },
   detonate: {
     name: 'Detonate', hero: 'pyre', rarity: 'u', slots: ['any'], target: 'enemy',
-    desc: v => `Remove its burn: deal ${X(v)} + twice that`, play: (g, v, t) => { const b = t.burn; t.burn = 0; g.hit(t, v[0] + b * 2); },
+    desc: v => `Spend every flame cloak: deal ${X(v)} + twice them`, help: 'Every hero loses its flame cloak; the enemy takes X plus twice what was spent.',
+    play: (g, v, t) => { const b = g.heroes().reduce((a, h) => a + h.flames, 0); g.heroes().forEach(h => { h.flames = 0; }); g.hit(t, v[0] + b * 2); },
   },
   inferno: {
     name: 'Inferno', hero: 'pyre', rarity: 'r', slots: ['atk'], target: 'none',
-    desc: v => `Burn all ${X(v)}, then double every burn`, play: (g, v) => g.enemies().forEach(e => { g.burn(e, v[0]); g.burn(e, e.burn); }),
+    desc: v => `Flame cloak ${X(v)} on all heroes, then double it`, play: (g, v) => g.heroes().forEach(h => { g.flames(h, v[0]); g.flames(h, h.flames); }),
   },
 
   // New hero cards
@@ -335,21 +337,21 @@ export const CARDS = {
   },
   fanFlames: {
     name: 'Fan the Flames', hero: 'pyre', slots: ['atk'], target: 'none',
-    desc: v => `Every burning enemy burns ${X(v)} more`, play: (g, v) => g.enemies().filter(e => e.burn).forEach(e => g.burn(e, v[0])),
+    desc: v => `Every hero with a flame cloak gets ${X(v)} more`, play: (g, v) => g.heroes().filter(h => h.flames).forEach(h => g.flames(h, v[0])),
   },
   eternalFlame: {
-    name: 'Eternal Flame', hero: 'pyre', rarity: 'r', slots: ['atk', 'atk'], target: 'enemy',
-    desc: (v, m) => `Burn ${sum(v, m)}. Its burn never drops${res(m)}`, help: 'Its burn no longer drops by 1 after each attack, for the rest of the fight.',
-    play: (g, v, t, m) => { g.burn(t, (v[0] + v[1]) * m); t.eternal = true; },
+    name: 'Eternal Flame', hero: 'pyre', rarity: 'r', slots: ['atk', 'atk'], target: 'ally',
+    desc: (v, m) => `Flame cloak ${sum(v, m)} on a hero. It never drops${res(m)}`, help: 'That hero\'s flame cloak no longer drops by 1 after each enemy turn, for the rest of the fight.',
+    play: (g, v, t, m) => { g.flames(t, (v[0] + v[1]) * m); t.eternalFlames = true; },
   },
   firewall: {
     name: 'Firewall', hero: 'pyre', rarity: 'u', slots: ['def'], target: 'none',
-    desc: v => `Pyre blocks ${plus(v, 2)}. Who attacks him burns 3`, help: 'Every enemy whose attack this turn hits the Pyre gains 3 burn.',
-    play: (g, v) => { g.block(g.me(), v[0] + 2); g.firewall(3); },
+    desc: v => `Pyre blocks ${plus(v, 2)}, flame cloak 3 on him`,
+    play: (g, v) => { g.block(g.me(), v[0] + 2); g.flames(g.me(), 3); },
   },
   phoenix: {
     name: 'Phoenix', hero: 'pyre', rarity: 'r', slots: ['atk'], target: 'none',
-    desc: v => `If Pyre falls, he rises with ${times(v, 2)} HP, burns all ${X(v)}`,
+    desc: v => `If Pyre falls, he rises with ${times(v, 2)} HP, flame cloak ${X(v)} on all`,
     help: 'Works once, for the rest of this fight.', play: (g, v) => g.phoenix(v[0] * 2, v[0]),
   },
 
@@ -369,8 +371,8 @@ export const CARDS = {
     desc: () => 'Warden blocks 8, then deals his block', play: (g, v, t) => { const w = g.hero('warden'); g.block(w, 8); g.hit(t, w.block); },
   },
   furnace: {
-    name: 'Furnace', hero: 'warden', duo: ['warden', 'pyre'], rarity: 'r', slots: ['def'], target: 'enemy',
-    desc: v => `Warden blocks ${X(v)}, then burn it for his block`, play: (g, v, t) => { const w = g.hero('warden'); g.block(w, v[0]); g.burn(t, w.block); },
+    name: 'Furnace', hero: 'warden', duo: ['warden', 'pyre'], rarity: 'r', slots: ['def'], target: 'none',
+    desc: v => `Warden blocks ${X(v)}, then a flame cloak equal to his block`, play: (g, v) => { const w = g.hero('warden'); g.block(w, v[0]); g.flames(w, w.block); },
   },
   coldRot: {
     name: 'Cold Rot', hero: 'saint', duo: ['saint', 'rime'], rarity: 'r', slots: ['psn', 'frost'], target: 'enemy', noReso: true,
@@ -383,9 +385,8 @@ export const CARDS = {
   },
   feverDream: {
     name: 'Fever Dream', hero: 'saint', duo: ['saint', 'pyre'], rarity: 'r', slots: ['psn', 'atk'], target: 'enemy', noReso: true,
-    desc: v => `Poison ${X(v)}, burn ${X(v, 1)}`,
-    help: 'Fever: while an enemy burns, its poison doesn\'t drop.',
-    play: (g, v, t) => { g.poison(t, v[0]); g.burn(t, v[1]); },
+    desc: v => `Poison ${X(v)}, flame cloak ${X(v, 1)} on the heroes it attacks`,
+    play: (g, v, t) => { g.poison(t, v[0]); g.targetOf(t).forEach(h => g.flames(h, v[1])); },
   },
   hailstorm: {
     name: 'Hailstorm', hero: 'rime', duo: ['rime', 'oracle'], rarity: 'r', slots: ['frost', 'arc'], target: 'none', noReso: true,
@@ -394,12 +395,12 @@ export const CARDS = {
   },
   steam: {
     name: 'Steam', hero: 'rime', duo: ['rime', 'pyre'], rarity: 'r', slots: ['frost'], target: 'none',
-    desc: v => `Chill all ${X(v)}, then thaw all`, help: 'Thaw: the enemy takes its chill + burn as damage, and loses both.',
+    desc: v => `Chill all ${X(v)}, then thaw all`, help: 'Thaw: the enemy takes its chill as damage, and loses it.',
     play: (g, v) => g.enemies().forEach(e => { g.chill(e, v[0]); g.thaw(e); }),
   },
   pyromancy: {
     name: 'Pyromancy', hero: 'oracle', duo: ['oracle', 'pyre'], rarity: 'r', slots: ['arc'], target: 'none',
-    desc: v => `Burn all ${X(v)}, gain 1 mana per enemy`, play: (g, v) => { const es = g.enemies(); es.forEach(e => g.burn(e, v[0])); g.gainMana(es.length); },
+    desc: v => `Flame cloak ${X(v)} on all heroes, 1 mana per enemy`, play: (g, v) => { g.heroes().forEach(h => g.flames(h, v[0])); g.gainMana(g.enemies().length); },
   },
 
   // Second duo of each pair, only found as a reward (for Saint + Oracle the reward-only one is Prophecy).
@@ -430,20 +431,20 @@ export const CARDS = {
   },
   bait: {
     name: 'Bait', hero: 'pyre', duo: ['pyre', 'warden'], rarity: 'r', slots: ['atk'], target: 'none',
-    desc: v => `Burn every attacker ${X(v)}, they attack Warden`,
-    play: (g, v) => { g.enemies().filter(g.attacking).forEach(e => g.burn(e, v[0])); g.provoke(); },
+    desc: v => `Flame cloak ${X(v)} on Warden, every attack goes to him`,
+    play: (g, v) => { g.flames(g.hero('warden'), v[0]); g.provoke(); },
   },
   plaguefire: {
     name: 'Plaguefire', hero: 'pyre', duo: ['pyre', 'saint'], rarity: 'r', slots: ['any'], target: 'enemy',
-    desc: v => `Burn ${X(v)} + its poison`, play: (g, v, t) => g.burn(t, v[0] + t.poison),
+    desc: v => `Flame cloak ${X(v)} + its poison on the heroes it attacks`, play: (g, v, t) => g.targetOf(t).forEach(h => g.flames(h, v[0] + t.poison)),
   },
   thermalShock: {
     name: 'Thermal Shock', hero: 'pyre', duo: ['pyre', 'rime'], rarity: 'r', slots: ['atk'], target: 'enemy',
-    desc: v => `Burn ${X(v)}, triple if chilled`, play: (g, v, t) => g.burn(t, t.chill || t.frozen ? v[0] * 3 : v[0]),
+    desc: v => `Flame cloak ${X(v)} on those it attacks, triple if chilled`, play: (g, v, t) => g.targetOf(t).forEach(h => g.flames(h, t.chill || t.frozen ? v[0] * 3 : v[0])),
   },
   spellfire: {
     name: 'Spellfire', hero: 'pyre', duo: ['pyre', 'oracle'], rarity: 'r', slots: [], mana: 3, target: 'none',
-    desc: () => 'Every enemy takes its burn now', help: 'Burn stays as it is.', play: g => g.enemies().forEach(e => g.hit(e, e.burn)),
+    desc: () => 'Every enemy takes the strongest flame cloak on a hero', help: 'Cloaks stay as they are.', play: g => { const top = Math.max(0, ...g.heroes().map(h => h.flames)); g.enemies().forEach(e => g.hit(e, top)); },
   },
 
   // Evolved forms of the starting cards. They never drop: a card room or the marrow event evolves one card you own.
@@ -510,16 +511,16 @@ export const CARDS = {
     desc: () => 'Deal 8 to all, 2 mana per kill', play: g => { const before = g.enemies(); g.hitAll(8); g.gainMana(2 * before.filter(e => e.hp <= 0).length); },
   },
   kindle: {
-    name: 'Kindle', hero: 'pyre', evolvedFrom: 'ember', rarity: 'e', slots: ['atk'], target: 'enemy',
-    desc: v => `Burn ${plus(v, 3)}, the rest burn 1`, play: (g, v, t) => { g.burn(t, v[0] + 3); g.enemies().filter(e => e !== t).forEach(e => g.burn(e, 1)); },
+    name: 'Kindle', hero: 'pyre', evolvedFrom: 'ember', rarity: 'e', slots: ['atk'], target: 'ally',
+    desc: v => `Flame cloak ${plus(v, 3)} on a hero, 1 on the rest`, play: (g, v, t) => { g.flames(t, v[0] + 3); g.heroes().filter(h => h !== t).forEach(h => g.flames(h, 1)); },
   },
   embershield: {
     name: 'Embershield', hero: 'pyre', evolvedFrom: 'smolder', rarity: 'e', slots: ['def'], target: 'ally',
-    desc: v => `A hero blocks ${plus(v, 3)}, burn all 1`, play: (g, v, t) => { g.block(t, v[0] + 3); g.enemies().forEach(e => g.burn(e, 1)); },
+    desc: v => `A hero blocks ${plus(v, 3)}, flame cloak 1 on all heroes`, play: (g, v, t) => { g.block(t, v[0] + 3); g.heroes().forEach(h => g.flames(h, 1)); },
   },
   firestorm: {
     name: 'Firestorm', hero: 'pyre', evolvedFrom: 'flashpoint', rarity: 'e', slots: ['atk'], target: 'none',
-    desc: v => `Burn all ${plus(v, 2)}, deal 2 to all`, play: (g, v) => { g.enemies().forEach(e => g.burn(e, v[0] + 2)); g.hitAll(2); },
+    desc: v => `Flame cloak ${plus(v, 2)} on all heroes, deal 2 to all`, play: (g, v) => { g.heroes().forEach(h => g.flames(h, v[0] + 2)); g.hitAll(2); },
   },
 };
 
@@ -598,7 +599,7 @@ export const TRICKS = {
   thief: { name: 'Thief', icon: 'up', help: 'Takes your highest die at the start of your turn. Deal it 6 damage this turn and it drops the die.' },
   seal: { name: 'Seal', icon: 'seal', help: 'Locks every slot of one symbol for your turn. You see which symbol before you roll.' },
   offering: { name: 'Offering', icon: 'any', help: 'Its attacks show a slot. Tap the enemy, then dice adding up to 4 (any symbol), to halve that attack. Tap the enemy again to take back dice from an unfinished slot.' },
-  plate: { name: 'Bone plate', icon: 'shield', help: 'Hits of 3 or less do nothing. Poison, burn, mana spells and hits on a frozen enemy still work.' },
+  plate: { name: 'Bone plate', icon: 'shield', help: 'Hits of 3 or less do nothing. Poison, flame cloaks, mana spells and hits on a frozen enemy still work.' },
 };
 export const THIEF_FREE = 6;
 export const OFFER_NEED = 4;
@@ -675,7 +676,7 @@ export const PRIZES = {
 
 // Bought with marrow between runs. Permanent strength stays small and capped; most unlocks add variety.
 export const UNLOCKS = [
-  { id: 'pyre', cost: 10, name: 'Pyre', desc: 'A new hero who sets enemies on fire: they burn when they attack.' },
+  { id: 'pyre', cost: 10, name: 'Pyre', desc: 'A new hero who covers your heroes in a flame cloak: enemies that hit them get burned.' },
   { id: 'torch', cost: 8, name: 'Torchbearer', desc: 'Start every run with 1 extra torch.' },
   { id: 'hp1', cost: 8, name: 'Thick Bones', desc: 'Heroes start runs with +3 max HP.' },
   { id: 'steady', cost: 12, name: 'Steady Hand', desc: '+1 reroll on the first turn of every fight.' },

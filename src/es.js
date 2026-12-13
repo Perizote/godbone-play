@@ -33,9 +33,9 @@ const CARD_ES = {
   wellspring: { name: 'Manantial', desc: v => `Gana ${plus(v, 1)} de maná y un relanzamiento` },
   aegis: { name: 'Escudo arcano', desc: v => `Oráculo bloquea ${plus(v, 2)}, el más débil ${X(v)}` },
   meteorShower: { name: 'Meteoros', desc: () => 'Inflige 8 a todos, 2 de maná por muerte' },
-  kindle: { name: 'Prender', desc: v => `Quema ${plus(v, 3)}, el resto quema 1` },
-  embershield: { name: 'Escudo de brasas', desc: v => `Un héroe bloquea ${plus(v, 3)}, quema 1 a todos` },
-  firestorm: { name: 'Tormenta de fuego', desc: v => `Quema ${plus(v, 2)} a todos, inflige 2 a todos` },
+  kindle: { name: 'Prender', desc: v => `Capa de llamas ${plus(v, 3)} a un héroe, 1 al resto` },
+  embershield: { name: 'Escudo de brasas', desc: v => `Un héroe bloquea ${plus(v, 3)}, capa de llamas 1 a todos` },
+  firestorm: { name: 'Tormenta de fuego', desc: v => `Capa de llamas ${plus(v, 2)} a tus héroes, inflige 2 a todos` },
 
   strike: { name: 'Golpe', desc: v => `Inflige ${plus(v, 1)}` },
   guard: { name: 'Guardia', desc: v => `Un héroe bloquea ${plus(v, 2)}` },
@@ -94,18 +94,18 @@ const CARD_ES = {
   foresight: { name: 'Previsión', desc: v => `Gana un relanzamiento y ${v ? Math.max(0, v[0] - 1) : 'X-1'} de maná` },
   overload: { name: 'Sobrecarga', desc: () => 'Inflige 4 a todos, 3 veces' },
 
-  ember: { name: 'Ascua', desc: v => `Quema ${plus(v, 3)}` },
+  ember: { name: 'Ascua', desc: v => `Capa de llamas ${plus(v, 3)} a un héroe` },
   smolder: { name: 'Rescoldo', desc: v => `Un héroe bloquea ${plus(v, 3)}` },
-  flashpoint: { name: 'Ignición', desc: v => `Quema ${plus(v, 2)} a todos` },
+  flashpoint: { name: 'Ignición', desc: v => `Capa de llamas ${plus(v, 2)} a todos tus héroes` },
   wildfire: {
-    name: 'Incendio', desc: v => `Quema ${X(v)}. Los demás prenden igual`,
-    help: 'Tras quemarlo, cada otro enemigo arde tanto como este, salvo que ya arda más.',
+    name: 'Incendio', desc: v => `Capa de llamas ${X(v)} a un héroe. Los demás la igualan`,
+    help: 'Luego cada otro héroe tiene una capa tan fuerte como la suya, salvo que ya la tenga mayor.',
   },
   ashCloud: { name: 'Nube de ceniza', desc: v => `Cada héroe bloquea ${X(v)}` },
-  immolate: { name: 'Inmolar', desc: v => `Inflige y quema ${X(v)} a todos. Pira recibe 3` },
-  scorch: { name: 'Chamuscar', desc: v => `Quema ${X(v)}, ×2 si va a atacar` },
-  detonate: { name: 'Detonar', desc: v => `Quita su quemadura: inflige ${X(v)} + el doble` },
-  inferno: { name: 'Infierno', desc: v => `Quema ${X(v)} a todos y duplica las quemaduras` },
+  immolate: { name: 'Inmolar', desc: v => `Inflige ${X(v)} a todos, capa de llamas ${X(v)} a tus héroes. Pira recibe 3` },
+  scorch: { name: 'Chamuscar', desc: v => `Capa de llamas ${times(v, 2)} a quienes va a atacar`, help: 'Elige un enemigo: cada héroe al que vaya a golpear su ataque gana la capa de llamas. Nada si no va a atacar.' },
+  detonate: { name: 'Detonar', desc: v => `Gasta todas las capas de llamas: inflige ${X(v)} + el doble`, help: 'Todos tus héroes pierden su capa de llamas; el enemigo recibe X más el doble de lo gastado.' },
+  inferno: { name: 'Infierno', desc: v => `Capa de llamas ${X(v)} a tus héroes y la duplica` },
 
   brace: { name: 'Afianzarse', desc: v => `Celador bloquea ${times(v, 2)}` },
   shieldBash: { name: 'Golpe de escudo', desc: v => `Celador bloquea ${X(v)} e inflige su bloqueo` },
@@ -133,10 +133,10 @@ const CARD_ES = {
     help: 'Cada enemigo frío recibe tres veces su frío más X de daño, y su frío baja a 0.',
   },
   recall: { name: 'Recuerdo', desc: () => 'Tu mejor dado usado vuelve', help: 'El dado más alto que ya usaste este turno vuelve a la bandeja, listo para usarse otra vez.' },
-  fanFlames: { name: 'Avivar', desc: v => `Cada enemigo que arde quema ${X(v)} más` },
-  eternalFlame: { name: 'Llama eterna', desc: (v, m) => `Quema ${sum(v, m)}. Su quemadura nunca baja${res(m)}`, help: 'Su quemadura ya no baja 1 tras cada ataque, durante el resto del combate.' },
-  firewall: { name: 'Muro de fuego', desc: v => `Pira bloquea ${plus(v, 2)}. Quien le ataque arde 3`, help: 'Cada enemigo cuyo ataque de este turno golpee a la Pira gana 3 de quemadura.' },
-  phoenix: { name: 'Fénix', desc: v => `Si Pira cae, revive con ${times(v, 2)} PV y quema ${X(v)} a todos`, help: 'Funciona una vez, durante el resto de este combate.' },
+  fanFlames: { name: 'Avivar', desc: v => `Cada héroe con capa de llamas gana ${X(v)} más` },
+  eternalFlame: { name: 'Llama eterna', desc: (v, m) => `Capa de llamas ${sum(v, m)} a un héroe. Nunca baja${res(m)}`, help: 'La capa de llamas de ese héroe ya no baja 1 tras cada turno enemigo, durante el resto del combate.' },
+  firewall: { name: 'Muro de fuego', desc: v => `Pira bloquea ${plus(v, 2)} y gana capa de llamas 3` },
+  phoenix: { name: 'Fénix', desc: v => `Si Pira cae, revive con ${times(v, 2)} PV y da capa de llamas ${X(v)} a tus héroes`, help: 'Funciona una vez, durante el resto de este combate.' },
   insight: { name: 'Clarividencia', desc: v => `Gana ${v?.[0] != null ? Math.max(0, v[0] - 1) : 'X-1'} de maná, roba 1 carta` },
   empower: { name: 'Potenciar', desc: () => 'Tu próxima carta con dados cuenta doble' },
   cataclysm: { name: 'Cataclismo', desc: () => 'Gasta el maná: 3 de daño por maná', help: 'También cuenta el 1 de maná que cuesta.' },
@@ -144,29 +144,28 @@ const CARD_ES = {
   thornShield: { name: 'Escudo de espinas', desc: v => `Celador bloquea ${plus(v, 2)}, envenena ${X(v)} a quien ataque` },
   glacierWall: { name: 'Muro de glaciar', desc: (v, m) => `Celador bloquea ${sum(v, m)}, enfría ${v?.[1] != null ? v[1] * m : 'Y'} a todos${res(m)}` },
   runeBulwark: { name: 'Baluarte rúnico', desc: () => 'Celador bloquea 8 e inflige su bloqueo' },
-  furnace: { name: 'Horno', desc: v => `Celador bloquea ${X(v)} y lo quema con su bloqueo` },
+  furnace: { name: 'Horno', desc: v => `Celador bloquea ${X(v)} y gana capa de llamas igual a su bloqueo` },
   coldRot: {
     name: 'Podredumbre fría',
     desc: v => `Envenena ${X(v)} y enfría ${X(v, 1)}`,
   },
   prophecy: { name: 'Profecía', desc: () => 'Cada enemigo gana la mitad de su veneno' },
   feverDream: {
-    name: 'Delirio', desc: v => `Envenena ${X(v)}, quema ${X(v, 1)}`,
-    help: 'Fiebre: mientras un enemigo arde, su veneno no baja.',
+    name: 'Delirio', desc: v => `Envenena ${X(v)}, capa de llamas ${X(v, 1)} a quienes va a atacar`,
   },
   hailstorm: { name: 'Granizada', desc: v => `Golpea a todos ${X(v)} veces por ${X(v, 1)}, cada golpe enfría 1` },
-  steam: { name: 'Vapor', desc: v => `Enfría ${X(v)} a todos y los deshiela`, help: 'Deshielo: el enemigo recibe su frío + quemadura como daño y pierde ambos.' },
+  steam: { name: 'Vapor', desc: v => `Enfría ${X(v)} a todos y los deshiela`, help: 'Deshielo: el enemigo recibe su frío como daño y lo pierde.' },
   rotPlate: { name: 'Coraza podrida', desc: v => `Envenena ${X(v)}, Celador bloquea su veneno` },
   frozenBastion: { name: 'Bastión helado', desc: v => `Enfría ${X(v)} a todos, atacan al Celador` },
   coldMercy: { name: 'Piedad fría', desc: v => `Enfría ${X(v)}, cura al más débil su frío` },
   bastionLore: { name: 'Saber del bastión', desc: v => `Gana ${X(v)} maná + mitad del bloqueo del Celador` },
   venomScript: { name: 'Escritura venenosa', desc: () => 'Gasta el maná: envenena a todos 1 por maná', help: 'También cuenta el 1 de maná que cuesta.' },
   stasis: { name: 'Estasis', desc: () => 'Congela a todos los enemigos', help: 'Un enemigo congelado pierde su siguiente turno.' },
-  bait: { name: 'Cebo', desc: v => `Quema ${X(v)} a quien ataque, atacan al Celador` },
-  plaguefire: { name: 'Fuego de peste', desc: v => `Quema ${X(v)} + su veneno` },
-  thermalShock: { name: 'Choque térmico', desc: v => `Quema ${X(v)}, el triple si está frío` },
-  spellfire: { name: 'Fuego arcano', desc: () => 'Cada enemigo recibe ya su quemadura', help: 'La quemadura no cambia.' },
-  pyromancy: { name: 'Piromancia', desc: v => `Quema ${X(v)} a todos, +1 maná por enemigo` },
+  bait: { name: 'Cebo', desc: v => `Capa de llamas ${X(v)} al Celador, todos le atacan` },
+  plaguefire: { name: 'Fuego de peste', desc: v => `Capa de llamas ${X(v)} + su veneno a quienes va a atacar` },
+  thermalShock: { name: 'Choque térmico', desc: v => `Capa de llamas ${X(v)} a quienes va a atacar, ×3 si está frío` },
+  spellfire: { name: 'Fuego arcano', desc: () => 'Cada enemigo recibe tanto como la mayor capa de llamas de un héroe', help: 'Las capas no cambian.' },
+  pyromancy: { name: 'Piromancia', desc: v => `Capa de llamas ${X(v)} a tus héroes, +1 maná por enemigo` },
 };
 
 // Enemy move names, shown on screen. The log keeps the English label.
@@ -200,7 +199,7 @@ export function localize() {
     saint: { name: 'Santo', role: 'Veneno que hiere cada turno y se contagia cuando muere su víctima. Cura un poco al grupo.' },
     rime: { name: 'Escarcha', role: 'Enfría a los enemigos para que peguen más flojo y luego los rompe con triple daño.' },
     oracle: { name: 'Oráculo', role: 'Hechizos: acumula maná para lanzar grandes hechizos que ignoran armaduras.' },
-    pyre: { name: 'Pira', role: 'Prende fuego a los enemigos: un enemigo en llamas se hiere cada vez que ataca.' },
+    pyre: { name: 'Pira', role: 'Cubre a tus héroes con una capa de llamas: el enemigo que les golpee se quema.' },
   };
   HEROES.forEach(h => Object.assign(h, heroes[h.id]));
   set(CARDS, CARD_ES);
@@ -213,7 +212,7 @@ export function localize() {
     thief: { name: 'Ladrón', help: 'Se lleva tu dado más alto al empezar tu turno. Hazle 6 de daño este turno y lo suelta.' },
     seal: { name: 'Sello', help: 'Bloquea todos los huecos de un símbolo durante tu turno. Ves cuál antes de tirar.' },
     offering: { name: 'Ofrenda', help: 'Sus ataques muestran un hueco. Toca al enemigo y luego dados que sumen 4 (cualquier símbolo) para reducir ese ataque a la mitad. Toca otra vez al enemigo para recuperar los dados de un hueco sin completar.' },
-    plate: { name: 'Coraza de hueso', help: 'Los golpes de 3 o menos no hacen nada. El veneno, la quemadura, los hechizos de maná y los golpes a un enemigo congelado sí funcionan.' },
+    plate: { name: 'Coraza de hueso', help: 'Los golpes de 3 o menos no hacen nada. El veneno, la capa de llamas, los hechizos de maná y los golpes a un enemigo congelado sí funcionan.' },
   });
   const choices = (id, labels) => EVENTS[id].choices.forEach((c, i) => { c.label = labels[i]; });
   set(EVENTS, {
@@ -245,7 +244,7 @@ export function localize() {
     boss: { name: 'El Corazón', help: 'El corazón del dios, y lo que vive en él.' },
   });
   const unlocks = {
-    pyre: ['Pira', 'Un héroe nuevo que prende fuego a los enemigos: arden cuando atacan.'],
+    pyre: ['Pira', 'Un héroe nuevo que cubre a tus héroes con una capa de llamas: quien les golpee se quema.'],
     torch: ['Portador de antorchas', 'Empieza cada partida con 1 antorcha extra.'],
     hp1: ['Huesos gruesos', 'Los héroes empiezan las partidas con +3 de PV máximos.'],
     steady: ['Pulso firme', '+1 relanzamiento en el primer turno de cada combate.'],

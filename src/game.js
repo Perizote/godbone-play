@@ -5,7 +5,7 @@ import {
 } from './data.js';
 import { localize, MOVES } from './es.js';
 
-const VERSION = 'v4.89';
+const VERSION = 'v4.90';
 const SAVE_KEY = 'godbone.run.v3b';
 const PROFILE_KEY = 'godbone.profile.v1';
 const ROOMS_PER_REGION = 3;
@@ -381,7 +381,7 @@ function whereShown(text) {
 function makeEnemy(id, scale = 1, tricks = []) {
   const max = Math.round(ENEMIES[id].maxHp * scale);
   return {
-    uid: uid++, id, hp: max, max, block: 0, poison: 0, chill: 0, burn: 0, frozen: false, step: 0, intent: 0, target: null,
+    uid: uid++, id, hp: max, max, block: 0, poison: 0, chill: 0, frozen: false, step: 0, intent: 0, target: null,
     tricks: [...new Set([...(ENEMIES[id].tricks || []), ...tricks])], seal: null, offered: false, paid: 0, paidDice: [], held: null, taken: 0,
   };
 }
@@ -399,6 +399,9 @@ function startFight(kind, ids, prize, tricks = []) {
     h.blockBy = {};
     h.keepBlock = false;
     h.phoenix = null;
+    h.flames = 0;
+    h.flamesBy = {};
+    h.eternalFlames = false;
   });
   S.fight = {
     kind, prize, region: reg, turn: 0, sub: 'play', mana: (S.heroes.some(h => h.id === 'oracle' && alive(h)) ? ORACLE_MANA : 0),
@@ -496,7 +499,6 @@ async function startTurn(first = false) {
   f.turn++;
   if (!first) S.heroes.forEach(h => { if (h.keepBlock) h.keepBlock = false; else h.block = 0; });
   f.riposte = 0;
-  f.firewall = 0;
   f.lastPlay = null;
   f.rerolls = 2 + (f.region === 'lungs' ? 1 : 0) + (first && unlocked('steady') ? 1 : 0);
   f.targeting = null;
@@ -515,7 +517,7 @@ async function startTurn(first = false) {
   if (f.scripted) scriptTurn(f);
   draw(handSize() - f.hand.length);
   f.dealAt = Date.now();
-  log('turn', { n: f.turn, omen: omenText(f.omen), sealed: [...sealedSymbols()].filter(Boolean), mana: f.mana, heroes: S.heroes.map(h => h.hp), enemies: f.enemies.map(e => [e.id, e.hp, e.poison, e.chill, e.burn]) });
+  log('turn', { n: f.turn, omen: omenText(f.omen), sealed: [...sealedSymbols()].filter(Boolean), mana: f.mana, heroes: S.heroes.map(h => h.hp), enemies: f.enemies.map(e => [e.id, e.hp, e.poison, e.chill]), flames: S.heroes.map(h => h.flames || 0) });
   f.enemies.forEach(e => { e.held = null; });
   await rollAnim(f.dice);
   steal();
@@ -1445,7 +1447,7 @@ async function endTurn() {
       creditPool(e, 'poison', Math.min(e.hp, dmg), (src, n) => logDmg(src, e, n, 'poison'));
       e.hp = Math.max(0, e.hp - dmg);
       fxq(`#e${e.uid}`, `-${dmg}`, 'psn', true);
-      if (!e.burn) e.poison--;
+      e.poison--;
       if (!alive(e)) enemyDied(e);
       render();
       await sleep(320);
@@ -1468,6 +1470,7 @@ async function endTurn() {
     if (S.heroes.every(h => !alive(h))) return lose();
   }
   if (f.enemies.every(e => !alive(e))) { await sleep(300); return winFight(); }
+  S.heroes.forEach(h => { if (h.flames > 0 && !h.eternalFlames) h.flames--; });
   f.enemies.filter(alive).forEach(chooseIntent);
   f.sub = 'play';
   S.busy = false;
@@ -1518,17 +1521,17 @@ function enemyAct(e) {
         }
       });
     }
-    if (e.burn > 0) {
-      const lost = Math.min(e.hp, e.burn);
-      creditPool(e, 'burn', lost, (src, n) => logDmg(src, e, n, 'burn'));
+    // Every hero in flames that the attack reached burns the attacker, through its block.
+    for (const h of targets) {
+      if (!(h.flames > 0) || !alive(e)) continue;
+      const lost = Math.min(e.hp, h.flames);
+      creditPool(h, 'flames', lost, (src, n) => logDmg(src, e, n, 'flames'));
       e.hp -= lost;
-      entry.burned = lost;
-      fxq(`#e${e.uid}`, `-${lost} ${icon('fire')}`, 'burn', true);
-      if (!e.eternal) e.burn--;
+      entry.burned = (entry.burned || 0) + lost;
+      fxq(`#e${e.uid}`, `-${lost} ${icon('flames')}`, 'burn', true);
       if (!alive(e)) enemyDied(e);
     }
     if (f.riposte && alive(e) && targets.some(h => h.id === 'warden' && alive(h))) withSrc({ hero: 'warden', card: 'challenge' }, () => api.hit(e, f.riposte));
-    if (f.firewall && alive(e) && targets.some(h => h.id === 'pyre')) withSrc({ hero: 'pyre', card: 'firewall' }, () => api.burn(e, f.firewall));
   } else if (it.kind === 'block') {
     e.block += it.amount;
     fxq(`#e${e.uid}`, `+${it.amount} ${icon('shield')}`, 'blk');
@@ -1559,10 +1562,10 @@ function withSrc(src, fn) {
 }
 
 // Effect log, credited to the hero and card behind each point:
-// - dmg: HP an enemy loses (hit, poison, burn);
+// - dmg: HP an enemy loses (hit, poison, flames);
 // - prevent: damage an attack would have done to a hero but didn't (block, chill, freeze);
 // - heal: HP a card actually restored.
-// Poison, burn, chill and hero block are pools fed by several cards, so each point taken from a pool is split
+// Poison, chill, hero block and hero flames are pools fed by several cards, so each point taken from a pool is split
 // between them by their share. Pool keys are 'hero|card', or 'hero|card|spread' for poison that jumped.
 const round2 = n => Math.round(n * 100) / 100;
 const srcKey = src => `${src.hero}|${src.card}`;
@@ -1655,17 +1658,18 @@ const api = {
     e.poison += amount;
     fxq(`#e${e.uid}`, `+${amount} ${icon('drop')}`, 'psn');
   },
-  burn(e, amount) {
-    if (!e || !alive(e) || amount <= 0) return;
-    feedPool(e, 'burn', [[srcKey(api.src), amount]]);
-    e.burn += amount;
-    fxq(`#e${e.uid}`, `+${amount} ${icon('fire')}`, 'burn');
+  flames(h, amount) {
+    if (!h || !alive(h) || amount <= 0) return;
+    feedPool(h, 'flames', [[srcKey(api.src), amount]]);
+    h.flames = (h.flames || 0) + amount;
+    fxq(`#h${h.id}`, `+${amount} ${icon('flames')}`, 'burn');
   },
+  // The heroes an enemy's shown attack will hit; none if it isn't attacking.
+  targetOf: e => (api.attacking(e) ? attackTargets(e, intentOf(e)) : []),
   thaw(e) {
     if (!alive(e)) return;
-    const dmg = e.chill + e.burn;
+    const dmg = e.chill;
     e.chill = 0;
-    e.burn = 0;
     if (dmg) { fxq(`#e${e.uid}`, L('THAW', 'DESHIELO'), 'burn'); api.hit(e, dmg); }
   },
   attacking: e => alive(e) && !e.frozen && ['attack', 'drain'].includes(intentOf(e).kind),
@@ -1729,7 +1733,7 @@ const api = {
       fxq(`#h${h.id}`, L('REBORN', 'RENACE'), 'heal');
       withSrc({ hero: h.id, card: 'phoenix' }, () => {
         logEffect('heal', api.src, h.hp, { target: h.id });
-        api.enemies().forEach(e => api.burn(e, p.burn));
+        api.heroes().forEach(x => api.flames(x, p.flames));
       });
     }
     if (!alive(h)) { h.block = 0; log('hero_down', { id: h.id }); }
@@ -1746,8 +1750,7 @@ const api = {
   },
   keepBlock: h => { h.keepBlock = true; },
   riposte: n => { F().riposte += n; banner(L(`WARDEN HITS BACK ${F().riposte}`, `EL GUARDIÁN DEVUELVE ${F().riposte}`)); },
-  firewall: n => { F().firewall = n; },
-  phoenix: (hp, burn) => { api.self.phoenix = { hp, burn }; },
+  phoenix: (hp, flames) => { api.self.phoenix = { hp, flames }; },
   recall() {
     const d = F().dice.filter(x => x.used && !api.justUsed.includes(x)).sort((a, b) => valueOf(b) - valueOf(a))[0];
     if (!d) return;
@@ -2257,16 +2260,22 @@ function tricksHtml(e) {
 function enemyChips(e) {
   if (!alive(e)) return '';
   const c = (cls, ic, n) => `<span class="chip ${cls}">${icon(ic)}<b>${n}</b></span>`;
-  const right = [e.poison && c('psn', 'drop', e.poison), e.chill && c('frost', 'snow', e.chill), e.burn && c('burn', 'fire', e.burn)].filter(Boolean).join('');
+  const right = [e.poison && c('psn', 'drop', e.poison), e.chill && c('frost', 'snow', e.chill)].filter(Boolean).join('');
   return `<div class="chips l">${e.block ? c('blk', 'shield', e.block) : ''}${tricksHtml(e)}</div><div class="chips r">${right}</div>`;
 }
 
-// Enemy health, with the poison it takes when your turn ends biting into it in green.
+// Flames on the heroes its shown attack will reach: what it burns for if nothing changes before the turn ends.
+const flamesFacing = e => api.targetOf(e).reduce((a, h) => a + (h.flames || 0), 0);
+
+// Enemy health, with the poison it takes when your turn ends biting into it in green, and the flames it
+// will walk into when it attacks in orange.
 function enemyHpHtml(e) {
   const f = F();
-  const lost = f.sub === 'play' && !f.arrive && alive(e) ? Math.min(e.hp, e.poison) : 0;
+  const live = f.sub === 'play' && !f.arrive && alive(e);
+  const psn = live ? Math.min(e.hp, e.poison) : 0;
+  const fire = live ? Math.min(e.hp - psn, flamesFacing(e)) : 0;
   const pct = n => `${(100 * n) / e.max}%`;
-  return `<div class="hpline"><div class="hpstack"><div class="hp"><i style="width:${pct(e.hp - lost)}"></i>${lost ? `<i class="lose psn" style="left:${pct(e.hp - lost)};width:${pct(lost)}"></i>` : ''}<span>${e.hp}/${e.max}</span></div></div>${lost ? `<b class="psnminus">-${lost}</b>` : ''}</div>`;
+  return `<div class="hpline"><div class="hpstack"><div class="hp"><i style="width:${pct(e.hp - psn - fire)}"></i>${fire ? `<i class="lose fire" style="left:${pct(e.hp - psn - fire)};width:${pct(fire)}"></i>` : ''}${psn ? `<i class="lose psn" style="left:${pct(e.hp - psn)};width:${pct(psn)}"></i>` : ''}<span>${e.hp}/${e.max}</span></div></div>${psn ? `<b class="psnminus">-${psn}</b>` : ''}${fire ? `<b class="fireminus">-${fire}</b>` : ''}</div>`;
 }
 
 function enemyHtml(e, i) {
@@ -2337,12 +2346,13 @@ function threatHtml(h) {
 function heroHtml(h) {
   const def = heroDef(h);
   const target = F().targetKind === 'ally' && alive(h);
-  return `<button class="unit hero ${alive(h) ? '' : 'dead'} ${target ? 'targetable' : ''}" id="h${h.id}" style="--hc:${def.color}" data-a="hero" data-id="${h.id}" data-info="hero:${h.id}">
+  const flames = alive(h) && h.flames > 0;
+  return `<button class="unit hero ${alive(h) ? '' : 'dead'} ${target ? 'targetable' : ''} ${flames ? 'aflame' : ''}" id="h${h.id}" style="--hc:${def.color}" data-a="hero" data-id="${h.id}" data-info="hero:${h.id}">
     ${threatHtml(h)}
     <span class="feet">${attackKinds(h).area ? `<i class="aring" style="background-image:url(${RING})"></i>` : ''}<img class="sprite" src="${SPR[def.sprite]}" alt=""></span>
     <div class="name">${def.name}</div>
     ${heroHpHtml(h)}
-    ${h.block ? `<div class="hblock">${icon('shield')}${h.block}</div>` : ''}
+    ${h.block || flames ? `<div class="hchips">${h.block ? `<div class="hblock">${icon('shield')}${h.block}</div>` : ''}${flames ? `<div class="hflames">${icon('flames')}${h.flames}</div>` : ''}</div>` : ''}
     ${h.id === 'warden' && F().riposte && alive(h) ? `<div class="hriposte" data-info="riposte">${icon('sword')}↩${F().riposte}</div>` : ''}
     ${h.id === 'oracle' ? `<div id="mana" class="mana-chip hmana" data-info="mana">${icon('gem')}${F().mana}</div>` : ''}
   </button>`;
@@ -2472,15 +2482,15 @@ function slotsHtml(def, values = null, { pv = -1, dice = null, snap = -1 } = {})
 const KEY_WORDS = {
   en: {
     dmg: 'deals?|hits?|damage|takes?', blk: 'blocks?', psn: 'poison(?:ed|s)?', chill: 'chill(?:ed|s)?|freezes?|frozen|thaw',
-    heal: 'heals?|revive|rises|HP', mana: 'mana', burn: 'burns?|burning', draw: 'draws?(?! attacks)|reroll',
+    heal: 'heals?|revive|rises|HP', mana: 'mana', burn: 'flame cloaks?|burns?|burning|flames|ablaze', draw: 'draws?(?! attacks)|reroll',
   },
   es: {
     dmg: 'inflige|daña|golpea|daño|devuelve|reciben?', blk: 'bloquean?|bloqueo', psn: 'envenena|veneno',
     chill: 'enfría|fríos?|enfriados|congela|congélalo|deshiela', heal: 'cura|revive|PV', mana: 'maná',
-    burn: 'quema|quemaduras?|arde|prenden', draw: 'roba|relanzamiento',
+    burn: 'capas? de llamas|quema|quemaduras?|arde|prenden|llamas', draw: 'roba|relanzamiento',
   },
 };
-const US_KEYS = new Set(['blk', 'heal', 'mana', 'draw']);
+const US_KEYS = new Set(['blk', 'heal', 'mana', 'draw', 'burn']);
 // A keyword after one of these words, or right after a number, names an amount ("its poison", "3× chill"), not the effect.
 const MENTION = /^(its|his|their|her|already|ignores|per|su|sus|del|ya|está|los|las|ignora|por)$/i;
 const ADJECTIVE = /^(chilled|burning|poisoned|frozen|enfriados)$/i;
@@ -3042,10 +3052,6 @@ function infoFor(key) {
     }
     if (e.chill) st.push(['snow', e.permafrost ? L(`Chill ${e.chill}: its attacks deal ${e.chill} less, never below 1. Permafrost: it never fades.`, `Frío ${e.chill}: sus ataques hacen ${e.chill} menos, nunca menos de 1. Permafrost: nunca baja.`)
       : L(`Chill ${e.chill}: its attacks deal ${e.chill} less, never below 1. Halves after each of its turns.`, `Frío ${e.chill}: sus ataques hacen ${e.chill} menos, nunca menos de 1. Se reduce a la mitad tras cada uno de sus turnos.`)]);
-    if (e.burn) {
-      st.push(['fire', L(`Burn ${e.burn}: each time it attacks, it takes ${e.burn} damage, then burn drops by 1.${e.eternal ? ' Eternal Flame: it never drops.' : ''}${e.poison ? ' Fever: while it burns, its poison doesn\'t drop.' : ''}`,
-        `Quemadura ${e.burn}: cada vez que ataca recibe ${e.burn} de daño y luego la quemadura baja 1.${e.eternal ? ' Llama eterna: nunca baja.' : ''}${e.poison ? ' Fiebre: mientras arde, su veneno no baja.' : ''}`)]);
-    }
     if (e.frozen) st.push(['ice', L(`Frozen: skips its next turn. Brittle: hits ignore its block and Bone plate, and hits of ${BRITTLE} or more deal double.`, `Congelado: pierde su siguiente turno. Quebradizo: los golpes ignoran su bloqueo y su Coraza de hueso, y los de ${BRITTLE} o más hacen el doble.`)]);
     (e.tricks || []).forEach(t => st.push([TRICKS[t].icon, `${TRICKS[t].name}: ${TRICKS[t].help}${t === 'seal' && e.seal ? L(` Now: ${SYMBOLS[e.seal].name.toLowerCase()} slots.`, ` Ahora: huecos de ${SYMBOLS[e.seal].name.toLowerCase()}.`) : ''}`]));
     const pattern = def.pattern === 'cycle' ? L('Repeats its moves in the same order.', 'Repite sus movimientos en el mismo orden.') : L('Picks a move at random each turn.', 'Elige un movimiento al azar cada turno.');
@@ -3059,6 +3065,10 @@ function infoFor(key) {
     const rows = [];
     if (!alive(h)) rows.push(irow('skull', L('Fallen: no dice, and its cards can\'t be played until a Mend door raises it.', 'Caído: sin dados, y sus cartas no se pueden jugar hasta que una puerta de Sanar lo levante.')));
     if (h.block) rows.push(irow('shield', L(`Block ${h.block}: absorbs damage to ${def.name} only, until your next turn.`, `Bloqueo ${h.block}: absorbe daño solo de ${def.name}, hasta tu siguiente turno.`)));
+    if (alive(h) && h.flames > 0) {
+      rows.push(irow('flames', L(`Flame cloak ${h.flames}: every enemy whose attack hits ${def.name} takes ${h.flames} damage, through its block. ${h.eternalFlames ? 'Eternal Flame: it never drops.' : 'It drops by 1 after each enemy turn.'}`,
+        `Capa de llamas ${h.flames}: cada enemigo cuyo ataque golpee a ${def.name} recibe ${h.flames} de daño, aunque tenga bloqueo. ${h.eternalFlames ? 'Llama eterna: nunca baja.' : 'Baja 1 tras cada turno enemigo.'}`)));
+    }
     if (S.fight && incoming(h) > 0) rows.push(irow('claw', L(`Coming: ${incoming(h)} damage when your turn ends.`, `Recibirá: ${incoming(h)} de daño al terminar tu turno.`)));
     return [`${heroHead(h.id)}${def.name}`, `${hpBar(h.hp, maxHp(h))}${rows.join('')}<p class="role">${def.role}</p><h4>${L('Dice', 'Dados')}</h4>${heroDiceHtml(h)}`];
   }
@@ -3246,7 +3256,7 @@ const GUIDE = [
   { id: 'thief', keep: true, next: true, when: inFight, at: () => $('.tb-thief.held'),
     say: () => L(`Thief: it stole a die. Hit it for ${THIEF_FREE} this turn to get it back.`, `Ladrón: te ha robado un dado. Hazle ${THIEF_FREE} de daño este turno para recuperarlo.`) },
   { id: 'plate', keep: true, next: true, when: inFight, at: () => $('.tb-plate'),
-    say: () => L('Bone plate: hits of 3 or less do nothing. Hit for 4+, or use poison, burn or freeze.', 'Coraza de hueso: los golpes de 3 o menos no hacen nada. Golpea por 4+, o usa veneno, quemadura o hielo.') },
+    say: () => L('Bone plate: hits of 3 or less do nothing. Hit for 4+, or use poison, a flame cloak or freeze.', 'Coraza de hueso: los golpes de 3 o menos no hacen nada. Golpea por 4+, o usa veneno, capa de llamas o hielo.') },
   { id: 'resohint', next: true, when: () => inFight() && F().resoCard && F().turn === 2 && F().hand.some(c => c.id === F().resoCard && c.slots.every(x => x == null)),
     at: () => $(`[data-a=card][data-i="${F().hand.findIndex(c => c.id === F().resoCard)}"]`),
     say: () => L('RESONANCE: put dice showing the same number in both slots and this card counts double.', 'RESONANCIA: pon dados con el mismo número en los dos huecos y esta carta vale el doble.') },
