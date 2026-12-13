@@ -5,7 +5,7 @@ import {
 } from './data.js';
 import { localize, MOVES } from './es.js';
 
-const VERSION = 'v4.78';
+const VERSION = 'v4.79';
 const SAVE_KEY = 'godbone.run.v3b';
 const PROFILE_KEY = 'godbone.profile.v1';
 const ROOMS_PER_REGION = 3;
@@ -606,6 +606,7 @@ async function rollAnim(list) {
   S.busy = true;
   const f = F();
   const before = omenLit(f.omen);
+  const was = new Map(list.map(d => [d.i, d.face.s]));
   list.forEach(d => { d.face = rollFace(d); d.j = jitter(); });
   if (f.scriptFaces) { list.forEach(d => { const s = f.scriptFaces[d.i]; if (s) d.face = parseFace(s); }); f.scriptFaces = null; }
   // A new player's first roll shows no blanks, so every die has somewhere to go.
@@ -618,8 +619,11 @@ async function rollAnim(list) {
   f.ogHide = new Set(fresh);
   const pour = f.omen && !f.omen.done && f.omen.kind === 'total' ? list.filter(d => omenFace(d.face, f.region).v > 0) : [];
   f.sumHide = new Set(pour.map(d => d.i));
+  list.forEach(d => rollingDice.add(d.i));
   render();
-  await Promise.all(list.map((d, k) => tossDie(d, k)));
+  await tableRoll(list, was);
+  rollingDice.clear();
+  render();
   await Promise.all(fresh.map((j, n) => sleep(n * 70).then(() => ghostDie(omenSource(f.omen, j, list, fresh), j))));
   await Promise.all(pour.map((d, n) => sleep(n * 110).then(() => pourDie(d))));
   f.ogHide = null;
@@ -645,46 +649,214 @@ function omenSource(o, j, list, fresh) {
   return o.kind === 'run' ? pool[0] : pool[fresh.indexOf(j)] ?? pool[0];
 }
 
-const DIE_SIDES = ['back', 'right', 'left', 'top', 'bottom'];
-const faceInner = x => (x.t === 'blank' ? '' : `<span class="sym">${symIcon(x.t)}</span><span class="dv">${x.v}</span>`);
+const BLANK = '<i class="bl"></i>';
+const faceInner = x => (x.t === 'blank' ? BLANK : `<span class="sym">${symIcon(x.t)}</span><span class="dv">${x.v}</span>`);
 
-// A thrown die: a 3D cube drops a short way onto its spot, a quarter tumble and one small bounce, while the real die
-// waits hidden underneath. Each die has its own height and moment, so they land one by one, calmly.
-async function tossDie(d, k) {
-  const el = document.querySelector(`[data-die="${d.i}"]`);
-  if (!el) return;
-  // The tray die itself falls, given its five other faces for the flight. Each die is seen straight on, so once it
-  // lands flat those faces are edge-on and invisible, and taking them away changes nothing on screen.
-  const slot = el.parentElement;
-  const box = el.getBoundingClientRect();
-  el.insertAdjacentHTML('beforeend', DIE_SIDES.map(n => { const x = rollFace(d); return `<i class="die cs cs-${n} t-${x.t}">${faceInner(x)}</i>`; }).join(''));
-  el.classList.add('tossing');
-  slot.classList.add('tossing');
-  const sh = document.createElement('div');
-  sh.className = 'toss-shadow';
-  Object.assign(sh.style, { left: `${box.left + box.width * 0.1}px`, top: `${box.bottom - 4}px`, width: `${box.width * 0.8}px` });
-  document.body.append(sh);
-  const { r, x, y } = d.j;
-  const side = (Math.random() < 0.5 ? -1 : 1) * (6 + Math.random() * 10), spin = side * 1.2;
-  const high = 36 + Math.random() * 40, dur = 620 + high * 3 + Math.random() * 120, delay = k * 55 + Math.random() * 140;
-  const at = (offset, transform, extra = {}) => ({ offset, transform, ...extra });
-  const path = [
-    at(0, `translate(${side}px, -${high}px) scale(${1 + high / 700})`, { opacity: 0 }),
-    at(0.12, `translate(${side * 0.85}px, -${high * 0.85}px) scale(${1 + high / 750}) rotate(${spin * 0.15}deg)`, { opacity: 1 }),
-    at(0.6, `translate(${x}px, ${y}px) rotate(${r + spin * 0.3}deg)`),
-    at(0.66, `translate(${x}px, ${y + 1}px) scale(1.04, 0.94) rotate(${r + spin * 0.3}deg)`),
-    at(0.8, `translate(${x}px, ${y - high * 0.1}px) rotate(${r + spin * 0.1}deg)`),
-    at(1, `translate(${x}px, ${y}px) rotate(${r}deg)`),
-  ];
-  const tx = 90 * (Math.random() < 0.5 ? -1 : 1), tilt = (Math.random() < 0.5 ? -1 : 1) * 14;
-  const tumble = [at(0, `rotateX(${tx}deg)`), at(0.6, `rotateX(${tilt}deg)`), at(0.8, `rotateX(${-tilt / 3}deg)`), at(1, 'rotateX(0deg)')];
-  sh.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 0.35, transform: 'scale(.75)', offset: 0.12 }, { opacity: 0.7, transform: 'scale(1)', offset: 0.6 },
-    { opacity: 0.6, transform: 'scale(.92)', offset: 0.8 }, { opacity: 0, transform: 'scale(1)' }], { duration: dur + 150, delay, fill: 'backwards' }).finished.then(() => sh.remove());
-  el.animate(tumble, { duration: dur, delay, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'backwards' });
-  await slot.animate(path, { duration: dur, delay, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'backwards' }).finished.catch(() => {});
-  el.classList.remove('tossing');
-  slot.classList.remove('tossing');
-  el.querySelectorAll('.cs').forEach(x => x.remove());
+// ---------- the dice table ----------
+// Every roll opens a table with a bone rim over the lower part of the fight. The dice come up out of the dock as
+// rounded cubes, tumble, bounce off the rim and each other, settle, rest a beat so the result can be read, then fly
+// into their tray slots. Held and placed dice never move.
+
+const rollLayer = document.createElement('div');
+rollLayer.id = 'roll';
+document.body.appendChild(rollLayer);
+// Tray slots whose die is on the table. Kept out of S so a save taken mid-roll never hides a die.
+const rollingDice = new Set();
+const between = (a, b) => a + Math.random() * (b - a);
+const READ_MS = 380;
+
+// A face as the tray shows it: the Eye's 1s count 3 and Heavy adds 2.
+function bodyFace(s) {
+  const x = parseFace(s);
+  if (x.t === 'blank') return BLANK;
+  const v = (F().region === 'eye' && x.v === 1 ? 3 : x.v) + (x.k === 'h' ? 2 : 0);
+  return `<span class="sym">${symIcon(x.t)}</span><span class="dv">${v}</span>${kwTag(x.k)}`;
+}
+
+// A die in flight rolls over its X axis. Only its front, top and bottom faces can be seen, so a quarter turn forward
+// shifts the faces down by one and brings a new one in on top; once `late`, every face that comes in is the result.
+function rollBody(d, from) {
+  const el = document.createElement('div');
+  el.className = 'rb';
+  el.innerHTML = '<div class="rb-cube"><i class="rb-f rb-front"></i><i class="rb-f rb-top"></i><i class="rb-f rb-bot"></i></div>';
+  const gs = document.createElement('i');
+  gs.className = 'rb-shadow';
+  rollLayer.append(gs, el);
+  const [front, top, bot] = el.querySelectorAll('.rb-f');
+  const b = { d, el, gs, cube: el.firstChild, F: { front, top, bot }, faces: { front: from, top: otherFace(d, from), bot: otherFace(d, from) },
+    x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, vspin: 0, phase: 0, s: 1, sx: 1, sy: 1, late: false };
+  ['front', 'top', 'bot'].forEach(k => paintFace(b, k));
+  return b;
+}
+const otherFace = (d, not) => { const o = d.faces.filter(s => s !== not); return pick(o.length ? o : d.faces); };
+function paintFace(b, k) {
+  b.F[k].className = `die rb-f rb-${k} t-${parseFace(b.faces[k]).t}`;
+  b.F[k].innerHTML = `${bodyFace(b.faces[k])}<b class="rb-sh"></b>`;
+}
+function quarterTurn(b) {
+  b.faces.bot = b.faces.front;
+  b.faces.front = b.faces.top;
+  b.faces.top = b.late ? b.d.face.s : otherFace(b.d, b.faces.front);
+  ['front', 'top', 'bot'].forEach(k => paintFace(b, k));
+}
+function goLate(b) {
+  if (b.late) return;
+  b.late = true;
+  b.faces.top = b.d.face.s;
+  paintFace(b, 'top');
+}
+function rollBy(b, deg) {
+  b.phase -= deg;
+  while (b.phase <= -45) { b.phase += 90; quarterTurn(b); }
+}
+const shadeAt = a => Math.max(0, Math.min(0.6, -Math.sin(a * Math.PI / 180) * 0.6));
+function drawBody(b) {
+  const s = b.s * (1 + b.z / 260);
+  b.el.style.transform = `translate3d(${b.x - 25}px, ${b.y - 25 - b.z * 0.55}px, 0) rotate(${b.spin}deg) scale(${s * b.sx}, ${s * b.sy})`;
+  b.cube.style.transform = `translateZ(-25px) rotateX(${b.phase}deg)`;
+  b.F.front.lastChild.style.opacity = shadeAt(b.phase);
+  b.F.top.lastChild.style.opacity = shadeAt(b.phase + 90);
+  b.F.bot.lastChild.style.opacity = shadeAt(b.phase - 90);
+  const g = b.s * (1 - Math.min(0.5, b.z / 160));
+  b.gs.style.transform = `translate3d(${b.x - 22}px, ${b.y + 18 * b.s}px, 0) scale(${g})`;
+  b.gs.style.opacity = 0.55 - Math.min(0.35, b.z / 200);
+}
+// At rest: roll on to the result if it is not showing yet, then fall back flat.
+function settleBody(b, dt, rate = 700) {
+  if (b.faces.front !== b.d.face.s) { goLate(b); rollBy(b, rate * dt); return false; }
+  if (b.phase > 0) b.phase = Math.max(0, b.phase - rate * dt);
+  else if (b.phase < 0) b.phase = Math.min(0, b.phase + rate * dt);
+  return b.phase === 0;
+}
+
+function frameLoop(step) {
+  return new Promise(res => {
+    const t0 = performance.now();
+    let last = t0;
+    const tick = now => {
+      const dt = Math.min(0.034, (now - last) / 1000);
+      last = now;
+      if (step((now - t0) / 1000, dt) === false) res(); else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+function rollDust(x, y, n) {
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('i');
+    p.className = 'rb-dust';
+    rollLayer.append(p);
+    const a = (i / n) * Math.PI + between(-0.2, 0.2) + Math.PI, dist = between(14, 26);
+    const dx = Math.cos(a) * dist * 1.6, dy = Math.sin(a) * dist * 0.5;
+    p.animate([{ transform: `translate(${x}px, ${y}px) scale(1)`, opacity: 0.9 }, { transform: `translate(${x + dx}px, ${y + dy - 6}px) scale(.4)`, opacity: 0 }],
+      { duration: 340, easing: 'cubic-bezier(.2,.7,.4,1)' }).finished.then(() => p.remove());
+  }
+}
+
+// Bodies on the table: drag, walls, die-on-die hits, a small bounce. Everything has stopped by `stopBy` seconds.
+function tablePhysics(bodies, box, stopBy) {
+  const R = 24 * bodies[0].s;
+  const wall = b => { b.vspin += between(-300, 300); };
+  return frameLoop((t, dt) => {
+    let moving = 0;
+    bodies.forEach(b => {
+      const show = t >= b.delay ? '' : 'hidden';
+      b.el.style.visibility = b.gs.style.visibility = show;
+      if (show) return;
+      const late = t > stopBy * 0.55, end = t > stopBy;
+      if (t > stopBy * 0.4) goLate(b);
+      if (b.z > 0 || b.vz > 0) {
+        b.vz -= 2600 * dt; b.z += b.vz * dt;
+        if (b.z <= 0) {
+          b.z = 0;
+          if (b.vz < -160) { b.vz = -b.vz * 0.32; b.sq = 1; rollDust(b.x, b.y + 22 * b.s, 4); } else b.vz = 0;
+        }
+      }
+      const mu = (b.z > 0 ? 300 : 1700) * (late ? 3 : 1);
+      const v = Math.hypot(b.vx, b.vy);
+      if (end) { b.vx = b.vy = 0; } else if (v > 0) {
+        const nv = Math.max(0, v - mu * dt);
+        b.vx *= nv / v; b.vy *= nv / v;
+      }
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.x < box.l + R) { b.x = box.l + R; b.vx = Math.abs(b.vx) * 0.55; wall(b); }
+      if (b.x > box.r - R) { b.x = box.r - R; b.vx = -Math.abs(b.vx) * 0.55; wall(b); }
+      if (b.y < box.t + R) { b.y = box.t + R; b.vy = Math.abs(b.vy) * 0.55; wall(b); }
+      if (b.y > box.b - R) { b.y = box.b - R; b.vy = -Math.abs(b.vy) * 0.55; wall(b); }
+      b.vspin *= Math.exp(-(late ? 9 : 3) * dt);
+      if (end) b.vspin = 0;
+      b.spin += b.vspin * dt;
+      const k = Math.hypot(b.vx, b.vy);
+      if (k > 30 || b.z > 0) { rollBy(b, (k / (50 * b.s)) * 90 * dt + (b.z > 0 ? 400 * dt : 0)); moving++; } else if (!settleBody(b, dt)) moving++;
+      if (b.sq) { b.sq = Math.max(0, b.sq - dt * 8); b.sx = 1 + 0.12 * b.sq; b.sy = 1 - 0.12 * b.sq; }
+    });
+    const live = bodies.filter(b => t >= b.delay);
+    for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) collide(live[i], live[j], R);
+    bodies.forEach(drawBody);
+    return moving > 0 || t < stopBy * 0.6;
+  });
+}
+function collide(a, b, R) {
+  const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy) || 1, min = R * 2 - 2;
+  if (dist >= min) return;
+  const nx = dx / dist, ny = dy / dist, over = min - dist;
+  a.x -= nx * over / 2; a.y -= ny * over / 2; b.x += nx * over / 2; b.y += ny * over / 2;
+  const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+  if (rv >= 0) return;
+  const j = -1.6 * rv / 2;
+  a.vx -= j * nx; a.vy -= j * ny; b.vx += j * nx; b.vy += j * ny;
+  a.vspin += between(-400, 400); b.vspin += between(-400, 400);
+}
+
+const smooth = p => (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2);
+// Every body glides from where it stopped into its tray slot, turning to the slot's resting tilt.
+function glideHome(bodies, to, ms) {
+  const st = bodies.map((b, i) => ({ x: b.x, y: b.y, s: b.s, spin: b.spin, r: b.spin + ((((to[i].r - b.spin) % 360) + 540) % 360 - 180) }));
+  return frameLoop(t => {
+    const p = Math.min(1, (t * 1000) / ms), e = smooth(p);
+    bodies.forEach((b, i) => {
+      b.x = st[i].x + (to[i].x - st[i].x) * e;
+      b.y = st[i].y + (to[i].y - st[i].y) * e;
+      b.spin = st[i].spin + (st[i].r - st[i].spin) * e;
+      b.s = st[i].s + (1 - st[i].s) * e;
+      b.z = Math.sin(p * Math.PI) * 18;
+      drawBody(b);
+    });
+    return p < 1;
+  });
+}
+
+async function tableRoll(list, was) {
+  const field = $('.field')?.getBoundingClientRect(), dock = $('.dock')?.getBoundingClientRect();
+  if (!field || !dock || !list.length) return;
+  const to = list.map(d => {
+    const r = $(`.dslot[data-slot="${d.i}"]`)?.getBoundingClientRect();
+    return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2, r: d.j?.r || 0 } : { x: dock.left + dock.width / 2, y: dock.top + 60, r: 0 };
+  });
+  const box = { l: field.left + 14, r: field.right - 14, t: field.top + field.height * 0.3, b: dock.top - 6 };
+  const mat = document.createElement('div');
+  mat.className = 'roll-mat';
+  Object.assign(mat.style, { left: `${box.l - 6}px`, top: `${box.t - 6}px`, width: `${box.r - box.l + 12}px`, height: `${box.b - box.t + 12}px` });
+  rollLayer.append(mat);
+  mat.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 90, easing: 'ease-out', fill: 'both' });
+  const n = list.length, cx = (box.l + box.r) / 2;
+  const bodies = list.map((d, i) => {
+    const b = rollBody(d, was.get(d.i) ?? d.face.s);
+    b.s = 1.1;
+    b.x = cx + (i - (n - 1) / 2) * 34 + between(-6, 6);
+    b.y = box.b - 4;
+    const sp = between(900, 1250), a = -Math.PI / 2 + between(-0.5, 0.5);
+    b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp;
+    b.z = 26; b.vz = 120; b.vspin = between(-700, 700); b.delay = (i * 18) / 1000;
+    drawBody(b);
+    return b;
+  });
+  await tablePhysics(bodies, box, 0.58);
+  await sleep(READ_MS);
+  mat.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'both' });
+  await glideHome(bodies, to, 220);
+  rollLayer.innerHTML = '';
 }
 
 // For the dice-sum omen, a ghost of each die drops into the meter and its value pours in as a new band of colour.
@@ -2004,7 +2176,8 @@ function banner(text) {
   f.className = 'float banner';
   f.textContent = text;
   fxLayer.appendChild(f);
-  setTimeout(() => f.remove(), 1300);
+  document.body.classList.add('bannering');
+  setTimeout(() => { f.remove(); if (!fxLayer.querySelector('.banner')) document.body.classList.remove('bannering'); }, 1300);
 }
 
 // ---------- rendering helpers ----------
@@ -2024,7 +2197,7 @@ function faceLabel(s) {
 
 function miniFace(s, cls = '') {
   const f = parseFace(s);
-  return `<span class="die mini t-${f.t} ${cls}">${f.t === 'blank' ? '' : `<span class="sym">${symIcon(f.t)}</span><span class="dv">${f.v}</span>${kwTag(f.k)}`}</span>`;
+  return `<span class="die mini t-${f.t} ${cls}">${f.t === 'blank' ? BLANK : `<span class="sym">${symIcon(f.t)}</span><span class="dv">${f.v}</span>${kwTag(f.k)}`}</span>`;
 }
 
 function hpBar(hp, max) {
@@ -2034,7 +2207,7 @@ function hpBar(hp, max) {
 function intentHtml(e) {
   const it = intentOf(e);
   const target = it.target === 'all' ? `<small>${L('all', 'todos')}</small>`
-    : e.target ? `<img class="mini-hero" src="${SPR[HERO_BY_ID[e.target].sprite]}" alt="">` : '';
+    : e.target ? `<span class="to">›</span><img class="mini-hero" src="${SPR[HERO_BY_ID[e.target].sprite]}" alt="">` : '';
   if (e.frozen) return `${icon('ice')}<small>${L('frozen', 'congelado')}</small>`;
   if (it.kind === 'attack' || it.kind === 'drain') {
     const dmg = e.offered ? Math.ceil(attackDamage(e, it) / 2) : attackDamage(e, it);
@@ -2047,15 +2220,6 @@ function intentHtml(e) {
   if (it.kind === 'blockAll') return `${icon('shield')}<b>${it.amount}</b><small>${L('all', 'todos')}</small>`;
   if (it.kind === 'summon') return `${icon('egg')}<small>${L('summon', 'invoca')}</small>`;
   return stored;
-}
-
-function enemyStatus(e, extra = '') {
-  const parts = [];
-  if (e.block) parts.push(`<span class="s-blk">${icon('shield')}${e.block}</span>`);
-  if (e.poison) parts.push(`<span class="s-psn">${icon('drop')}${e.poison}</span>`);
-  if (e.chill) parts.push(`<span class="s-frost">${icon('snow')}${e.chill}</span>`);
-  if (e.burn) parts.push(`<span class="s-burn">${icon('fire')}${e.burn}</span>`);
-  return `<div class="status">${parts.join('')}${extra}</div>`;
 }
 
 // Tricks are drawn as badges on the enemy's sprite; the words live in a first-time tip and on long-press.
@@ -2074,6 +2238,22 @@ function tricksHtml(e) {
   return `<div class="tricks">${e.tricks.map(badge).join('')}</div>`;
 }
 
+// Small seals on the enemy's flanks, icon and number only: its guard (and tricks) on the left, what eats at it on the right.
+function enemyChips(e) {
+  if (!alive(e)) return '';
+  const c = (cls, ic, n) => `<span class="chip ${cls}">${icon(ic)}<b>${n}</b></span>`;
+  const right = [e.poison && c('psn', 'drop', e.poison), e.chill && c('frost', 'snow', e.chill), e.burn && c('burn', 'fire', e.burn)].filter(Boolean).join('');
+  return `<div class="chips l">${e.block ? c('blk', 'shield', e.block) : ''}${tricksHtml(e)}</div><div class="chips r">${right}</div>`;
+}
+
+// Enemy health, with the poison it takes when your turn ends biting into it in green.
+function enemyHpHtml(e) {
+  const f = F();
+  const lost = f.sub === 'play' && !f.arrive && alive(e) ? Math.min(e.hp, e.poison) : 0;
+  const pct = n => `${(100 * n) / e.max}%`;
+  return `<div class="hpline"><div class="hpstack"><div class="hp"><i style="width:${pct(e.hp - lost)}"></i>${lost ? `<i class="lose psn" style="left:${pct(e.hp - lost)};width:${pct(lost)}"></i>` : ''}<span>${e.hp}/${e.max}</span></div></div>${lost ? `<b class="psnminus">-${lost}</b>` : ''}</div>`;
+}
+
 function enemyHtml(e, i) {
   const f = F();
   const live = alive(e);
@@ -2083,10 +2263,9 @@ function enemyHtml(e, i) {
   return `<button class="${cls}" id="e${e.uid}" data-a="enemy" data-i="${i}" data-info="enemy:${i}" ${offerOpen(e) ? `data-offer="${i}"` : ''}>
     <div class="ilbl">${live ? move(intentOf(e).label) : '&nbsp;'}</div>
     <div class="intent ${live ? '' : 'none'}">${live ? intentHtml(e) : ''}</div>
-    <div class="spr-wrap"><img class="sprite" src="${SPR[def.sprite]}" alt="">${tricksHtml(e)}</div>
+    <div class="spr-wrap"><img class="sprite" src="${SPR[def.sprite]}" alt="">${enemyChips(e)}</div>
     <div class="name">${def.name}</div>
-    ${hpBar(e.hp, e.max)}
-    ${enemyStatus(e)}
+    ${enemyHpHtml(e)}
   </button>`;
 }
 
@@ -2118,10 +2297,19 @@ function heroHpHtml(h) {
   </div>${lost ? `<b class="hpminus">-${lost}</b>` : ''}</div>`;
 }
 
+// A hero about to be hit wears a red tag with the health it will lose, and the block that soaks the rest.
+function threatHtml(h) {
+  const hit = incoming(h);
+  if (!hit) return '';
+  // The hero's own shield chip already shows the block, so the tag only says what gets through.
+  return `<div class="threat">${icon('claw')}<b>-${Math.min(h.hp, hit - Math.min(h.block, hit))}</b></div>`;
+}
+
 function heroHtml(h) {
   const def = heroDef(h);
   const target = F().targetKind === 'ally' && alive(h);
   return `<button class="unit hero ${alive(h) ? '' : 'dead'} ${target ? 'targetable' : ''}" id="h${h.id}" style="--hc:${def.color}" data-a="hero" data-id="${h.id}" data-info="hero:${h.id}">
+    ${threatHtml(h)}
     <img class="sprite" src="${SPR[def.sprite]}" alt="">
     <div class="name">${def.name}</div>
     ${heroHpHtml(h)}
@@ -2153,9 +2341,9 @@ function dieHtml(d, i) {
   const v = f.t === 'blank' ? 0 : valueOf(d);
   const bonus = f.t === 'blank' || d.rolling || d.gold ? 0 : v - f.v;
   const j = d.j || { r: 0, x: 0, y: 0 };
-  return `<div class="dslot" style="transform:translate(${j.x}px, ${j.y}px) rotate(${j.r}deg)">
+  return `<div class="dslot ${rollingDice.has(i) ? 'wait' : ''}" data-slot="${i}" style="transform:translate(${j.x}px, ${j.y}px) rotate(${j.r}deg)">
     <button class="${cls}" style="--hc:${HERO_BY_ID[d.owner].color}" data-a="die" data-i="${i}" data-die="${i}" data-info="die:${i}">
-      ${f.t === 'blank' ? '' : `<span class="sym">${symIcon(f.t)}</span><span class="dv">${v}</span>${kwTag(f.k)}`}
+      ${f.t === 'blank' ? BLANK : `<span class="sym">${symIcon(f.t)}</span><span class="dv">${v}</span>${kwTag(f.k)}`}
       ${bonus > 0 ? `<span class="bn">+${bonus}</span>` : ''}
       ${(d.held || d.gold) && !d.used && d.placed == null && F().rerolls > 0 ? `<span class="lockmark">${icon('lock')}</span>` : ''}
     </button>
@@ -2250,8 +2438,96 @@ function slotsHtml(def, values = null, { pv = -1, dice = null, snap = -1 } = {})
   return `<div class="slots n${n}">${slots}${mana}</div>`;
 }
 
-// The numbers in a card's text stand out, and turn gold once dice give them real values.
-const cardNums = text => text.replace(/\b(X\+Y(?:\+\d+)?|\d*[XY](?:\+\d+)?|\d+)\b/g, '<b class="n">$1</b>');
+// Card text: what it does to enemies on top, what it does for the party below. Each effect's keyword and its numbers
+// share one colour per concept; the words around them stay dim.
+const KEY_WORDS = {
+  en: {
+    dmg: 'deals?|hits?|damage|takes?', blk: 'blocks?', psn: 'poison(?:ed|s)?', chill: 'chill(?:ed|s)?|freezes?|frozen|thaw',
+    heal: 'heals?|revive|rises|HP', mana: 'mana', burn: 'burns?|burning', draw: 'draws?(?! attacks)|reroll',
+  },
+  es: {
+    dmg: 'inflige|daña|golpea|daño|devuelve|reciben?', blk: 'bloquean?|bloqueo', psn: 'envenena|veneno',
+    chill: 'enfría|fríos?|enfriados|congela|congélalo|deshiela', heal: 'cura|revive|PV', mana: 'maná',
+    burn: 'quema|quemaduras?|arde|prenden', draw: 'roba|relanzamiento',
+  },
+};
+const US_KEYS = new Set(['blk', 'heal', 'mana', 'draw']);
+// A keyword after one of these words, or right after a number, names an amount ("its poison", "3× chill"), not the effect.
+const MENTION = /^(its|his|their|her|already|ignores|per|su|sus|del|ya|está|los|las|ignora|por)$/i;
+const ADJECTIVE = /^(chilled|burning|poisoned|frozen|enfriados)$/i;
+const MULT = LANG === 'es' ? 'el doble|el triple|doble|triple' : 'double|triple|twice';
+const NUM = '×\\d+|\\d+×|X\\+Y(?:\\+\\d+)?|X-1|\\d*[XY](?:\\+\\d+)?|\\d+';
+const TOKEN = new RegExp(`(?<![\\p{L}\\d])(?:(${Object.values(KEY_WORDS[LANG]).join('|')})|(${MULT})|(${NUM}))(?![\\p{L}\\d])`, 'giu');
+const KEY_OF = Object.entries(KEY_WORDS[LANG]).map(([k, re]) => [k, new RegExp(`^(?:${re})$`, 'iu')]);
+// Cards whose two halves only make sense read in order.
+const ONE_SIDE = new Set(['phoenix']);
+const GLUE = /^(then|or|and|luego|o|y|e)\b/i;
+
+function clauseTokens(text) {
+  const toks = [];
+  const colon = text.indexOf(':');
+  for (const m of text.matchAll(TOKEN)) {
+    if (m[3] && /[xy]/.test(m[3])) continue;
+    const at = m.index, before = text.slice(0, at).trim().split(/\s+/).pop() || '';
+    if (m[1]) {
+      const k = KEY_OF.find(([, re]) => re.test(m[1]))[0];
+      const afterNum = new RegExp(`(?:${NUM})$`).test(before) && k !== 'mana';
+      toks.push({ at, s: m[1], k, main: !MENTION.test(before) && !ADJECTIVE.test(m[1]) && !afterNum });
+    } else toks.push({ at, s: m[2] || m[3], num: true, after: colon >= 0 && at > colon, mana: /^\s*(de\s+)?(mana|maná)\b/iu.test(text.slice(at + (m[2] || m[3]).length)) });
+  }
+  return toks;
+}
+
+function clauseHtml(text, toks, last) {
+  let out = '', pos = 0;
+  toks.forEach((t, i) => {
+    let k = t.k;
+    if (t.num) {
+      const prev = toks.slice(0, i).reverse().find(x => x.main && (!t.after || x.at > text.indexOf(':')));
+      const next = toks.slice(i + 1).find(x => x.main);
+      k = t.mana ? 'mana' : prev?.k ?? next?.k ?? last;
+    }
+    const inner = t.num ? `<b class="n">${t.s}</b>` : t.s;
+    out += esc(text.slice(pos, t.at)) + (k ? `<b class="key k-${k}">${inner}</b>` : inner);
+    pos = t.at + t.s.length;
+  });
+  return out + esc(text.slice(pos));
+}
+
+const capFirst = html => html.replace(/^((?:<[^>]*>|\s)*)(\p{Ll})/u, (_, pre, ch) => pre + ch.toUpperCase());
+
+// `split` false keeps the sentence as one line (the info sheet); true puts enemy effects above hero effects.
+function cardTextHtml(id, values, mult, split = true) {
+  let text = CARDS[id].desc(values, mult);
+  const reso = / ?\(×2\)$/.test(text);
+  text = text.replace(/ ?\(×2\)$/, '');
+  const parts = [];
+  for (const m of text.matchAll(/(^|, |\. |; )((?:(?!, |\. |; ).)+)/g)) {
+    if (parts.length && m[1] !== '. ' && GLUE.test(m[2])) parts.at(-1).text += m[1] + m[2];
+    else parts.push({ sep: m[1], text: m[2] });
+  }
+  let last = null;
+  parts.forEach(p => {
+    const act = p.text.includes(':') ? p.text.slice(p.text.indexOf(':')) : p.text;
+    p.toks = clauseTokens(p.text);
+    const main = clauseTokens(act).find(t => t.main);
+    p.side = main ? (US_KEYS.has(main.k) ? 'us' : 'them') : null;
+    p.html = clauseHtml(p.text, p.toks, last);
+    last = [...p.toks].reverse().find(t => t.main)?.k ?? last;
+  });
+  parts.forEach((p, i) => { p.side ??= parts.slice(0, i).reverse().find(x => x.side)?.side ?? parts.slice(i + 1).find(x => x.side)?.side ?? 'them'; });
+  const res = reso ? ' <b class="n">(×2)</b>' : '';
+  const sides = ['them', 'us'].filter(s => parts.some(p => p.side === s));
+  if (!split || sides.length < 2 || ONE_SIDE.has(id)) {
+    const html = parts.map(p => p.sep + p.html).join('') + res;
+    return split ? `<span class="sides"><span class="sd ${sides.length === 1 && sides[0] === 'us' ? 'us' : 'them'}">${html}</span></span>` : html;
+  }
+  const side = s => parts.map((p, i) => ({ p, i })).filter(x => x.p.side === s).map(({ p, i }, n, all) => {
+    const joined = n && all[n - 1].i === i - 1;
+    return joined ? p.sep + p.html : `${n ? '. ' : ''}${capFirst(p.html)}`;
+  }).join('');
+  return `<span class="sides"><span class="sd them">${side('them')}</span><span class="sd us">${side('us')}${res}</span></span>`;
+}
 
 function cardHtml(id, attrs, cls = '', values = null, mult = 1, omen = false, plus = 0, extra = {}) {
   const def = CARDS[id];
@@ -2260,11 +2536,11 @@ function cardHtml(id, attrs, cls = '', values = null, mult = 1, omen = false, pl
   const live = values?.some(v => v != null);
   return `<button class="card rar-${rarityOf(id)} ${def.duo ? 'duo' : ''} ${cls}" style="--hc:${h.color}${extra.snapAge != null ? `;--snap:${-extra.snapAge}ms` : ''}" ${attrs}>
     <i class="stars"></i>${omen ? '<div class="omen-tag">×2</div>' : ''}${rarityOf(id) === 'c' ? '' : `<i class="gem">${rarityOf(id) === 'r' ? '◆◆' : '◆'}</i>`}
+    ${heroes.map((x, k) => `<i class="own o${k + 1}" style="--oc:${x.color}"></i>`).join('')}
     <div class="cn">${def.name}${plus ? `<span class="plus">+${plus}</span>` : ''}</div>
     ${slotsHtml(def, values, extra)}
-    <div class="ct ${live ? 'live' : ''}"><span>${cardNums(def.desc(values, mult))}</span></div>
+    <div class="ct ${live ? 'live' : ''}">${cardTextHtml(id, values, mult)}</div>
     ${mult > 1 ? `<div class="reso">${L('RESONANCE', 'RESONANCIA')}</div>` : ''}
-    <div class="co">${heroes.map(x => `<span style="--oc:${x.color}"><i class="orb"></i>${x.name}</span>`).join('')}</div>
   </button>`;
 }
 
@@ -2362,7 +2638,7 @@ function pickScreen() {
     }).join('')}</div>
     <div class="hero-detail" style="--hc:${h.color}">${heroDetail(h)}</div>
     <div class="pick-actions">
-      <button class="btn ${on ? '' : 'primary'}" data-a="pick" data-id="${h.id}" ${!on && n >= 3 ? 'disabled' : ''}>${on ? L(`Remove ${h.name}`, `Quitar a ${h.name}`) : L(`Add ${h.name}`, `Añadir a ${h.name}`)}</button>
+      <button class="btn ${on || n >= 3 ? '' : 'primary'}" data-a="pick" data-id="${h.id}" ${!on && n >= 3 ? 'disabled' : ''}>${on ? L(`Remove ${h.name}`, `Quitar a ${h.name}`) : L(`Add ${h.name}`, `Añadir a ${h.name}`)}</button>
       ${n === 3 ? `<button class="btn primary" data-a="begin">${L('Descend', 'Descender')}</button>` : ''}
     </div>
   </div>`;
@@ -2494,6 +2770,12 @@ function pathScreen() {
   </div>`;
 }
 
+// A pixel die with toss lines, drawn like the game's icons: dark outline, lit face, shaded bottom edge.
+const DIE_PIX = ['.....kkkkkkk.', '....kwwwwwwwk', '..yykwkwwwkwk', '....kwwwwwwwk', 'yyy.kwwwkwwwk', '....kwwwwwwwk', '..yykwkwwwkwk', '....kbbbbbbbk', '.....kkkkkkk.'];
+const DIE_PAL = { k: '#1a1420', w: '#efe6d0', b: '#b9ad94', y: '#f2c14e' };
+const DIE_SVG = `<svg class="rr-icon" viewBox="0 0 13 9" shape-rendering="crispEdges">${DIE_PIX.flatMap((row, y) => [...row].map((c, x) => (DIE_PAL[c] ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${DIE_PAL[c]}"/>` : ''))).join('')}</svg>`;
+
+// The battle on top, the hand right under it, and the omen, dice, Reroll and End turn in one dock under the thumb.
 function fightScreen() {
   const f = F();
   const canEnd = !S.busy && f.sub === 'play';
@@ -2501,19 +2783,22 @@ function fightScreen() {
   return `
     <div class="field">
       <div class="row enemies ${f.arrive ? 'arrive' : ''}">${f.enemies.map(enemyHtml).join('')}</div>
+      <div class="msgslot"><div class="msg">${S.note || hint()}</div>${f.arrive ? arriveHtml() : ''}</div>
       <div class="row heroes">${S.heroes.map(heroHtml).join('')}</div>
+      <i class="ground"></i>
     </div>
-    <div class="partyline">
-      ${omenHtml()}
-    </div>
-    <div class="msg">${S.note || hint()}</div>
-    <div class="tray">${trayHtml(f)}</div>
-    <div class="hand-wrap"><div class="hand ${f.hand.length > 5 ? 'many' : ''}">${f.hand.map((c, i) => handCardHtml(c, i)).join('')}</div><span class="more left" hidden></span><span class="more right" hidden></span></div>
-    <div class="bottom">
-      <button class="btn rr" data-a="reroll" ${f.rerolls && f.sub === 'play' && !S.busy ? '' : 'disabled'}><span class="rr-die">↻</span>${L('Reroll', 'Relanzar')} <b>${f.rerolls}</b></button>
-      <span class="pile">${showMana && !oracleHere() ? `<span id="mana" class="mana-chip" data-info="mana">${icon('gem')}${f.mana}</span> ` : ''}${f.draw.length} | ${f.discard.length}</span>
-      <button class="btn ${canEnd && nothingToPlay() && !canReroll() ? 'primary' : ''}" data-a="end" ${canEnd ? '' : 'disabled'}>${L('End turn', 'Fin del turno')}</button>
-    </div>${f.arrive ? arriveHtml() : ''}`;
+    <div class="play">
+      <div class="hand-wrap"><div class="hand ${f.hand.length > 5 ? 'many' : ''}">${f.hand.map((c, i) => handCardHtml(c, i)).join('')}</div><span class="more left" hidden></span><span class="more right" hidden></span></div>
+      <div class="dock">
+        <div class="partyline">${omenHtml()}</div>
+        <div class="tray">${trayHtml(f)}</div>
+        <div class="bottom">
+          <button class="rr" data-a="reroll" ${f.rerolls && f.sub === 'play' && !S.busy ? '' : 'disabled'}>${DIE_SVG}<span class="rr-l">${L('Reroll', 'Relanzar')}</span><b class="rr-n">${f.rerolls}</b></button>
+          <button class="btn primary end ${canEnd && nothingToPlay() && !canReroll() ? '' : 'calm'}" data-a="end" ${canEnd ? '' : 'disabled'}>${L('End turn', 'Fin del turno')}</button>
+        </div>
+      </div>
+      <div class="pilecorner"><span class="pile">${showMana && !oracleHere() ? `<span id="mana" class="mana-chip" data-info="mana">${icon('gem')}${f.mana}</span> ` : ''}${f.draw.length} | ${f.discard.length}</span></div>
+    </div>`;
 }
 
 // The party's health, so heal-or-card choices are made with it in view.
@@ -2530,8 +2815,8 @@ function rewardScreen() {
   return `<div class="screen center"><h2>${L('The bones yield', 'Los huesos ceden')}</h2>${partyHtml()}<p>${L('Pick one.', 'Elige una.')}</p>
     <div class="rewards">${r.cards.map(id => cardHtml(id, `data-a="card-reward" data-id="${id}" data-info="rcard:${id}"`, 'big')).join('')}</div>
     ${r.mendOption || evolvable() ? `<div class="reward-alts">
-      ${r.mendOption ? `<button class="alt" data-a="card-reward" data-id="mend">${icon('heart')}<b>${L('Heal', 'Curar')}</b><small>${L('Every hero 35%', 'A cada héroe un 35%')}</small></button>` : ''}
-      ${evolvable() ? `<button class="alt" data-a="card-reward" data-id="evolve">${icon('sprout')}<b>${L('Evolve', 'Evolucionar')}</b><small>${L('Upgrade a card you have', 'Mejora una carta tuya')}</small></button>` : ''}
+      ${r.mendOption ? `<button class="btn alt" data-a="card-reward" data-id="mend">${icon('heart')}<b>${L('Heal', 'Curar')}</b><small>${L('Every hero 35%', 'A cada héroe un 35%')}</small></button>` : ''}
+      ${evolvable() ? `<button class="btn alt" data-a="card-reward" data-id="evolve">${icon('sprout')}<b>${L('Evolve', 'Evolucionar')}</b><small>${L('Upgrade a card you have', 'Mejora una carta tuya')}</small></button>` : ''}
     </div>` : ''}
     <button class="btn small" data-a="card-reward" data-id="">${L('Skip', 'Saltar')}</button></div>`;
 }
@@ -2679,7 +2964,7 @@ function infoFor(key) {
     const plus = kind === 'card' && f.hand[+arg].plus ? (def.grows ? L(`<br>Grown: deals ${f.hand[+arg].plus} more this fight.`, `<br>Crecida: inflige ${f.hand[+arg].plus} más este combate.`) : L(`<br>Carved: its dice count ${f.hand[+arg].plus} higher.`, `<br>Tallada: sus dados cuentan ${f.hand[+arg].plus} más.`)) : '';
     const who = def.duo ? L(`Duo card: needs ${def.duo.map(heroName).join(' and ')} alive`, `Carta dúo: necesita vivos a ${def.duo.map(heroName).join(' y ')}`) : L(`${heroName(def.hero)}'s card`, `Carta de ${heroName(def.hero)}`);
     const evolved = def.evolvedFrom ? L(`<br>Evolved from ${CARDS[def.evolvedFrom].name}.`, `<br>Evoluciona de ${CARDS[def.evolvedFrom].name}.`) : '';
-    return [def.name, `${def.desc(null, 1)}.<br>${needs}${reso}${plus}${def.help ? `<br>${def.help}` : ''}${evolved}<br><small>${RARITY[rarityOf(id)]} · ${who}</small>`];
+    return [def.name, `<span class="ctext">${cardTextHtml(id, null, 1, false)}</span>.<br>${needs}${reso}${plus}${def.help ? `<br>${def.help}` : ''}${evolved}<br><small>${RARITY[rarityOf(id)]} · ${who}</small>`];
   }
   if (kind === 'enemy') {
     const e = f.enemies[+arg];
@@ -2873,14 +3158,14 @@ const GUIDE = [
     at: () => $('.tray'), demo: () => guidePair && [{ el: `[data-die="${guidePair.di}"]`, press: true, carry: true }, { el: `[data-a=card][data-i="${guidePair.ci}"]`, drop: true }],
     say: () => L('Drag a die onto a card with its symbol.', 'Arrastra un dado a una carta con su símbolo.') },
   // The omen is taught in two acts, each waiting for its own gesture: keep the dice that already fit, then reroll the rest.
-  { id: 'omen', top: true, allow: '.tray, [data-a=card], [data-a=reroll]', when: () => omenOpen() && keepDice().length > 0, until: () => rollCount > (seenAt.omen ?? rollCount) || keepDice().some(k => F().dice[k].held),
+  { id: 'omen', above: true, allow: '.tray, [data-a=card], [data-a=reroll]', when: () => omenOpen() && keepDice().length > 0, until: () => rollCount > (seenAt.omen ?? rollCount) || keepDice().some(k => F().dice[k].held),
     at: () => $('.omen'), demo: () => [{ el: `[data-die="${keepDie()}"]`, press: true }],
     say: () => L('OMEN: get these dice to win the prize on its right. Tap the dice that already fit to keep them.', 'PRESAGIO: consigue estos dados y gana el premio de su derecha. Toca los dados que ya encajan para guardarlos.') },
-  { id: 'bless', free: true, top: true, when: () => inFight() && F().bless && F().sub === 'play' && $('.die.blessable'), until: () => !F().bless,
+  { id: 'bless', free: true, above: true, when: () => inFight() && F().bless && F().sub === 'play' && $('.die.blessable'), until: () => !F().bless,
     at: () => $('.og-prize'), demo: () => [{ el: '.og-prize.wait .golddie', press: true, carry: true }, { el: '.die.blessable', drop: true }],
     say: () => L('Omen won! Drag the golden die onto a lit die: it triples.', '¡Presagio cumplido! Arrastra el dado dorado a un dado iluminado: se triplica.') },
-  { id: 'reroll', top: true, allow: '.tray, [data-a=card], [data-a=reroll]', when: () => omenOpen() && (P.guide.omen || !keepDice().length), until: () => seenAt.reroll != null && rollCount > seenAt.reroll,
-    at: () => $('[data-a=reroll]'), demo: () => [{ el: '[data-a=reroll]', press: true }],
+  { id: 'reroll', above: true, allow: '.tray, [data-a=card], [data-a=reroll]', when: () => omenOpen() && (P.guide.omen || !keepDice().length), until: () => seenAt.reroll != null && rollCount > seenAt.reroll,
+    at: () => $('[data-a=reroll]'), tipAbove: () => $('.omen'), demo: () => [{ el: '[data-a=reroll]', press: true }],
     say: () => L('Now Reroll: kept dice stay, the rest roll again.', 'Ahora relanza: los dados guardados se quedan y el resto vuelve a rodar.') },
 
   { id: 'fallen', keep: true, next: true, under: true, when: () => inFight() && S.heroes.some(h => !alive(h)), at: () => $('.row.heroes .unit.dead'),
@@ -2936,6 +3221,7 @@ coachEl.append(coachBox, ghostBox);
 let ghostKey = '';
 
 function placeCoach() {
+  document.body.classList.toggle('coaching', !!coachOn);
   if (!coachOn) { coachBox.innerHTML = ''; placeGhost(null); return; }
   const { st, el } = coachOn;
   const r = el.getBoundingClientRect();
@@ -2945,9 +3231,9 @@ function placeCoach() {
   const pad = 4, padB = st.padB || 0;
   const top = st.top ? (gap ? gap.bottom + 4 : 4) : st.under ? r.bottom + 8 : gap ? gap.bottom + 6 : r.bottom + padB + 12;
   coachBox.innerHTML = `${st.top ? '' : `<div class="coach-ring ${st.free ? 'free' : ''}" style="left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + padB + pad * 2}px"></div>`}
-    <div class="coach-tip ${below ? 'below' : 'above'} ${st.top ? 'compact' : ''}" style="${below ? `top:${top}px` : `bottom:${innerHeight - r.top + 12}px`}">
+    <div class="coach-tip ${below ? 'below' : 'above'} ${st.top ? 'compact' : ''}" style="${below ? `top:${top}px` : `bottom:${innerHeight - (st.tipAbove?.() ?? el).getBoundingClientRect().top + 12}px`}">
       <p>${st.say()}</p>
-      <div class="coach-btns"><button data-coach="skip">${L('Skip guide', 'Saltar guía')}</button>${st.next ? `<button class="btn primary tiny" data-coach="next">${L('Got it', 'Entendido')}</button>` : ''}</div>
+      <div class="coach-btns"><button data-coach="skip">${L('Skip guide', 'Saltar guía')}</button>${st.next ? `<button class="btn tiny" data-coach="next">${L('Got it', 'Entendido')}</button>` : ''}</div>
     </div>`;
   placeGhost(st.demo?.());
 }
@@ -2955,18 +3241,18 @@ function placeCoach() {
 // A looping ghost hand that acts the move out on the real screen: press a die and carry it to a card, or tap then tap.
 function placeGhost(steps) {
   // Dice mid-fall report moving boxes; drawing the hand then would leave its tap rings strewn along their path.
-  if ($('.tossing, .die.rolling')) return;
+  if ($('.dslot.wait')) return;
   const pts = (steps || []).map(p => ({ ...p, r: $(p.el)?.getBoundingClientRect() })).filter(p => p.r);
   const key = pts.map(p => `${p.el}@${Math.round(p.r.left)},${Math.round(p.r.top)}`).join('|');
   if (key === ghostKey) return;
   ghostKey = key;
   ghostBox.innerHTML = '';
-  if (pts.length < 2) return;
+  if (!pts.length) return;
   const at = p => `translate(${Math.round(p.r.left + p.r.width / 2 - 9)}px, ${Math.round(p.r.top + p.r.height / 2 - 2)}px)`;
   const carried = pts[0].carry ? $(pts[0].el)?.outerHTML.replace(/ (data-[a-z]+|id)="[^"]*"/g, '') : '';
   ghostBox.innerHTML = `<div class="coach-hand">${carried ? `<div class="ghost-die">${carried}</div>` : ''}<img src="${SPR.hand}" alt=""></div>`;
   const g = ghostBox.firstChild;
-  const [a, b] = pts;
+  const [a, b = a] = pts;
   const press = (t, p, s) => ({ offset: t, transform: `${at(p)} scale(${s})` });
   const tapTap = !a.carry;
   g.animate(tapTap ? [
