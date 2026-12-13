@@ -1,0 +1,62 @@
+/* Second chrome row: Roll, a roll with blanks, toggles and the blank-face switch. */
+.rl-row { display: flex; align-items: center; gap: 4px; }
+.rl-row button { flex: none; height: 24px; padding: 0 6px; font-size: 16px; line-height: 20px; background: #1d1726; border: 2px solid #3a3044; color: var(--ash); white-space: nowrap; }
+.rl-row .rl-roll { color: #2a1606; background: var(--gold); border-color: #3a2408; }
+.rl-row .rl-blanks { color: var(--bone2); }
+.rl-row .rl-tg.on { color: var(--gold); border-color: var(--gold); }
+.rl-bsw { margin-left: auto; display: flex; align-items: center; gap: 3px; font-size: 15px; color: var(--ash); }
+.rl-row .rl-sw { width: 26px; padding: 0; display: flex; align-items: center; justify-content: center; border-color: #241a2c; background: none; }
+.rl-row .rl-sw.on { border-color: var(--gold); }
+.rl-sw .die { width: 20px; height: 20px; border-width: 2px; border-radius: 4px; box-shadow: none; }
+
+/* The fx layer: dice in flight, their shadows, dust, the dice table. */
+#rl-fx { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+.rl-p { position: absolute; left: 0; top: 0; width: 50px; height: 50px; perspective: 420px; will-change: transform; }
+.rl-cube { position: absolute; inset: 0; transform-style: preserve-3d; }
+.rl-f.die { position: absolute; left: 0; top: 0; width: 50px; height: 50px; box-shadow: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+.rl-front { transform: translateZ(25px); }
+.rl-top { transform: rotateX(90deg) translateZ(25px); }
+.rl-bot { transform: rotateX(-90deg) translateZ(25px); }
+.rl-sh { position: absolute; inset: -3px; background: #0b0810; opacity: 0; pointer-events: none; }
+.rl-gs { position: absolute; left: 0; top: 0; width: 44px; height: 10px; border-radius: 50%; background: #000; filter: blur(3px); opacity: 0; will-change: transform, opacity; }
+.rl-dust { position: absolute; left: 0; top: 0; width: 4px; height: 4px; }
+.rl-ring { position: absolute; left: 0; top: 0; width: 54px; height: 54px; border: 3px solid var(--rc); border-radius: 11px; box-shadow: 0 0 10px var(--rc); }
+
+/* Rubén's dice table: a dark tray with a bone rim, over the lower part of the fight. */
+.rl-mat { position: absolute; border-radius: 16px; background: radial-gradient(ellipse at 50% 40%, #1f1729f2, #0b0810f4 75%);
+  box-shadow: inset 0 0 0 2px #8f8270, inset 0 0 0 4px #1a1420, inset 0 8px 18px #000c, 0 0 0 2px #000, 0 10px 24px #000c; }
+
+/* A slot whose die is in flight. */
+.rl .dslot.rl-wait > .die { visibility: hidden; }
+.rl .dslot.rl-wait::before { content: ''; position: absolute; width: 46px; height: 46px; border-radius: 9px; border: 2px dashed #3a3044; }
+.rl .dslot { position: relative; justify-content: center; }
+.rl-hint { position: absolute; left: 50%; top: -11px; translate: -50% 0; z-index: 2; padding: 0 4px; font-size: 13px; line-height: 13px; color: var(--bone2);
+  background: var(--ink); border: 1px solid #6b5f58; white-space: nowrap; animation: fade-in .3s ease-out .2s backwards; }
+.rl-ms { position: absolute; right: 14px; top: 3px; font-size: 13px; line-height: 13px; pointer-events: none; color: var(--ash); }
+.rl .hz-dock { position: relative; }
+.rl .hz-pilecorner { display: none; }
+
+/* ---------- Blank faces. Same die, same outline and shadow as the rest: only its face is empty, on purpose. ---------- */
+.die.t-blank { box-shadow: 0 4px 0 #0008; }
+.die.t-blank .bl { position: absolute; pointer-events: none; }
+
+/* 1 · Carved socket: bone die whose face has been hollowed out, lit on the lower lip, shadowed under the upper one. */
+.bl-1 .die.t-blank { background: #b3a892; border-color: #4a4038; }
+.bl-1 .die.t-blank .bl { inset: 7px; border-radius: 6px; background: #6b5f58;
+  box-shadow: inset 0 4px 0 #2a2230, inset 3px 0 0 #3a3038, inset 0 -2px 0 #e0d6bf, inset -2px 0 0 #cfc5ad; }
+.rl-sw.bl-1 .die.t-blank .bl { inset: 3px; border-radius: 2px; box-shadow: inset 0 2px 0 #2a2230, inset 0 -1px 0 #e0d6bf; }
+
+/* 2 · Worn cross: a dull, speckled stone face with a faint engraved X. */
+.bl-2 .die.t-blank { border-color: #4a4238;
+  background: radial-gradient(1px 1px at 30% 70%, #5f574c 60%, #0000 61%), radial-gradient(1px 1px at 72% 28%, #5f574c 60%, #0000 61%),
+    radial-gradient(1.5px 1.5px at 62% 78%, #a59c8a 60%, #0000 61%), linear-gradient(160deg, #9d9483, #847b6c); }
+.bl-2 .die.t-blank .bl { inset: 0; }
+.bl-2 .die.t-blank .bl::before, .bl-2 .die.t-blank .bl::after { content: ''; position: absolute; left: 22%; right: 22%; top: calc(50% - 2px); height: 3px; border-radius: 2px;
+  background: #4e463d; box-shadow: 0 1px 0 #c1b8a4; opacity: .75; transform: rotate(45deg); }
+.bl-2 .die.t-blank .bl::after { transform: rotate(-45deg); }
+.rl-sw.bl-2 .die.t-blank .bl::before, .rl-sw.bl-2 .die.t-blank .bl::after { height: 2px; top: calc(50% - 1px); box-shadow: none; }
+
+/* 3 · Dim dash: a greyed bone face with a quiet "—" where the number would be. */
+.bl-3 .die.t-blank { background: #a39a88; border-color: #4a4038; }
+.bl-3 .die.t-blank .bl { left: 30%; right: 30%; top: calc(50% + 1px); height: 4px; border-radius: 1px; background: #5c5246; box-shadow: 0 1px 0 #cfc5ad; }
+.rl-sw.bl-3 .die.t-blank .bl { height: 2px; top: calc(50% - 1px); box-shadow: none; }
