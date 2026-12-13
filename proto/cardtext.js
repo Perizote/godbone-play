@@ -195,6 +195,7 @@ const S = {
   v: localStorage.getItem('cardtext-v') || 'sent',
   die: localStorage.getItem('cardtext-die') === '1',
   view: localStorage.getItem('cardtext-view') || 'hand',
+  own: localStorage.getItem('cardtext-own') || 'name',
   info: null,
 };
 if (!VARIANTS.some(v => v.id === S.v)) S.v = 'sent';
@@ -222,7 +223,8 @@ function cardHtml(id, cls = '') {
   const h = HERO_BY_ID[def.hero];
   const live = c.vals != null;
   const r = rarityOf(id);
-  return `<button class="card rar-${r} ${def.duo ? 'duo' : ''} ${cls}" style="--hc:${h.color}" data-id="${id}">
+  const hs = cardHeroes(id).map(x => HERO_BY_ID[x].color);
+  return `<button class="card rar-${r} ${def.duo ? 'duo' : ''} ${cls}" style="--hc:${hs[0]};--hc2:${hs[1] ?? hs[0]}" data-id="${id}">
     <i class="stars"></i>${r === 'c' ? '' : `<i class="gem">${r === 'r' ? '◆◆' : '◆'}</i>`}
     <div class="cn">${T().cards[id].name}</div>
     ${slotsHtml(def, c.vals)}
@@ -265,7 +267,7 @@ function bodyHtml() {
 function render() {
   document.documentElement.lang = LANG;
   const top = app.querySelector('.ctp-body')?.scrollTop || 0;
-  app.className = `ctp v-${S.v}`;
+  app.className = `ctp v-${S.v} own-${S.own}`;
   app.innerHTML = `
     <div class="ctp-top">
       <div class="pb-tabs">${VARIANTS.map((v, k) => `<button data-v="${v.id}" class="${v.id === S.v ? 'on' : ''}">${k ? 'ABCDE'[k - 1] : '0'} · ${v.name()}</button>`).join('')}</div>
@@ -278,6 +280,10 @@ function render() {
       <i></i>
       <button data-a="hand" class="${S.view === 'hand' ? 'on' : ''}">${L('Hand', 'Mano')}</button>
       <button data-a="big" class="${S.view === 'big' ? 'on' : ''}">${L('Big', 'Grande')}</button>
+    </div>
+    <div class="pb-seg">
+      <button data-a="ownname" class="${S.own === 'name' ? 'on' : ''}">${L('Hero: name', 'Héroe: nombre')}</button>
+      <button data-a="owncolor" class="${S.own === 'color' ? 'on' : ''}">${L('Hero: border colour', 'Héroe: color del borde')}</button>
     </div>
     <div class="ctp-body">${bodyHtml()}</div>
     ${infoHtml()}`;
@@ -317,6 +323,7 @@ const save = () => {
   localStorage.setItem('cardtext-v', S.v);
   localStorage.setItem('cardtext-die', S.die ? '1' : '0');
   localStorage.setItem('cardtext-view', S.view);
+  localStorage.setItem('cardtext-own', S.own);
   localStorage.setItem('cardtext-lang', LANG);
 };
 
@@ -328,6 +335,7 @@ app.addEventListener('click', e => {
   else if (b.dataset.a === 'die0') S.die = false;
   else if (b.dataset.a === 'die1') S.die = true;
   else if (b.dataset.a === 'hand' || b.dataset.a === 'big') S.view = b.dataset.a;
+  else if (b.dataset.a === 'ownname' || b.dataset.a === 'owncolor') S.own = b.dataset.a.slice(3);
   else if (b.dataset.a === 'close' || b.closest('.sheet')) S.info = null;
   else if (b.dataset.id) S.info = b.dataset.id;
   save();

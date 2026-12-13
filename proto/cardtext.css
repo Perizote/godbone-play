@@ -84,3 +84,12 @@
 .card.fit1 :is(.cbs, .fls, .bands) { gap: 1px; }
 .card.fit2 :is(.cl, .tok, .ef) { font-size: 15px; line-height: 14px; }
 .card.fit3 .cb small { line-height: 7px; }
+
+.own-color .card .co { display: none; }
+.own-color .card {
+  box-shadow: inset 0 0 14px #b48ee044, 0 3px 0 #000;
+  border: 3px solid transparent;
+  background:
+    radial-gradient(ellipse at 50% 40%, #3a2656 0, #1e1530 55%, #0e0a18 100%) padding-box,
+    linear-gradient(90deg, var(--hc) 0 50%, var(--hc2) 50% 100%) border-box;
+}
