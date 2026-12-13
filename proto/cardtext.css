@@ -25,13 +25,14 @@
 .sh-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .sh-text h3 { margin: 0; }
 .sh-text .ct { color: var(--bone2); }
+.sh-text, .legend { --sm: .6px; }
 .legend { list-style: none; padding: 0 !important; gap: 3px !important; font-size: 16px; line-height: 16px; color: var(--bone2); }
 
 /* Shared pieces inside the card text */
 .card .ct > span { display: block; width: 100%; }
 
 /* Keywords: one fixed colour per concept, the game's palette lifted a little so it reads on the dark card */
-.key { font-weight: normal; text-shadow: 1px 1px 0 #000, 0 0 3px #0008; }
+.key { font-weight: normal; text-shadow: 1px 1px 0 #000; }
 .k-dmg { --kc: color-mix(in srgb, var(--atk) 78%, #fff); }
 .k-blk { --kc: color-mix(in srgb, var(--def) 70%, #fff); }
 .k-psn { --kc: color-mix(in srgb, var(--psn) 85%, #fff); }
@@ -41,56 +42,64 @@
 .k-burn { --kc: color-mix(in srgb, var(--ember) 85%, #fff); }
 .k-draw { --kc: #fff; }
 .key, .card .ct .key .n, .card .ct.live .key .n, .sheet .key, .sheet .key .n { color: var(--kc); }
-/* VT323 has no bold, so a keyword gets a 1px smear to the right instead */
-.card .ct .key, .sh-text .key, .legend .key { text-shadow: .6px 0 0 var(--kc), 1px 1px 0 #000; }
+/* VT323 has no bold, so "bold" is a smear of --sm px to the right in the keyword's colour */
+.card .ct .key, .sh-text .key, .legend .key { text-shadow: var(--sm, 0) 0 0 var(--kc), 1px 1px 0 #000; }
 .card .ct .n { font-size: 1.15em; }
 .card .ct.live .key .n { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
-
-/* Receiver words */
 .card .tg { color: var(--bone); }
 .hc { display: inline-flex; align-items: center; gap: 2px; color: var(--oc); white-space: nowrap; }
-.hc .orb, .card .ct .orb { display: inline-block; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--oc); box-shadow: 0 0 4px var(--oc); }
-.card .ct .hc .orb { width: 5px; height: 5px; }
+.hc .orb { display: inline-block; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--oc); box-shadow: 0 0 4px var(--oc); }
 
-/* The owner mark lives in .own; each variant shows it its own way and the others hide it */
-.card .own { display: none; position: absolute; pointer-events: none; z-index: 2; }
-.card .own img { display: none; width: 16px; height: 16px; image-rendering: pixelated; }
-
-/* A · Clave: owner name kept at the bottom, a size smaller */
-.v-clave .card .co { font-size: 11px; line-height: 10px; opacity: .85; }
-.v-clave .card.duo .co { font-size: 9px; line-height: 9px; }
-
-/* B · Bando: gold for heroes, a named hero in their colour; owner as a thin strip on the top edge */
-.v-bando .card .tg.us { color: var(--gold); }
-.v-bando .card .co, .v-marca .card .co, .v-lados .card .co, .v-rotulo .card .co { display: none; }
-.v-bando .card .own { display: block; top: 0; left: 14px; right: 14px; height: 3px; border-radius: 0 0 3px 3px;
-  background: linear-gradient(90deg, var(--hc) 0 50%, var(--hc2) 50% 100%); box-shadow: 0 0 6px var(--hc); }
-
-/* C · Marca: a line per receiver led by a tiny mark; the owner's tiny sprite where the name was */
-.card .lines { display: flex !important; flex-direction: column; align-items: center; gap: 3px; }
-.card .ln { display: block; }
-.card .mk { display: inline-block; margin-right: 2px; vertical-align: 1px; }
-.card img.mk { width: 7px; height: 7px; image-rendering: pixelated; vertical-align: 0; }
-.v-marca .card .own img { display: block; }
-.v-marca .card .own { display: flex; position: relative; order: 9; gap: 2px; margin-top: -2px; opacity: .9; }
-
-/* D · Dos lados: enemy effects on top, hero effects below on a faint gold ground; owner as a coloured corner */
+/* Every round-3 variant: enemy side on top, hero side below, owner as marks on the card edge instead of the name */
+.ctp:not(.v-now) .card .co { display: none; }
+.card .own { display: none; position: absolute; pointer-events: none; z-index: 2; background: var(--oc); }
+.ctp:not(.v-now) .card .own { display: block; }
 .card .sides { display: flex !important; flex-direction: column; align-items: stretch; gap: 3px; }
 .card .sd { display: block; }
-.card .sd.us { padding: 1px 1px; border-radius: 3px; background: #f2c14e1c; box-shadow: inset 0 1px 0 #f2c14e55; }
-.v-lados .card .own { display: block; top: 0; right: 0; width: 14px; height: 14px; border-top-right-radius: 8px;
-  clip-path: polygon(0 0, 100% 0, 100% 100%); background: linear-gradient(225deg, var(--hc) 0 30%, var(--hc2) 30% 100%); }
-.v-lados .card:not(.duo) .own { background: var(--hc); }
+.card .sep { display: none; }
+.card.fit1 .sides { gap: 1px; }
 
-/* E · Rótulo: a tiny caption over each line; owner as a tinted band behind the name */
-.card .rb { display: flex; flex-direction: column; align-items: center; }
-.card .rb small { font-size: 10px; line-height: 9px; letter-spacing: .3px; }
-.card.big .rb small { font-size: 12px; line-height: 11px; }
-.v-rotulo .card .cn { align-self: stretch; justify-content: center; margin: -6px -3px 0; padding: 4px 3px 0; min-height: 32px; border-radius: 8px 8px 0 0;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--hc) 34%, transparent) 0 50%, color-mix(in srgb, var(--hc2) 34%, transparent) 50% 100%);
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--hc) 80%, transparent); }
-.v-rotulo .card.duo .cn { box-shadow: inset 0 -2px 0 #0000; border-bottom: 2px solid; border-image: linear-gradient(90deg, var(--hc) 0 50%, var(--hc2) 50% 100%) 1; }
+/* A · Hilo: small corners top and bottom right, a gold hairline, keyword and number coloured with a light smear */
+.v-hilo .card { --sm: .4px; }
+.v-hilo .card .own { width: 10px; height: 10px; right: 0; }
+.v-hilo .card .o1 { top: 0; border-top-right-radius: 8px; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.v-hilo .card .o2 { bottom: 0; border-bottom-right-radius: 8px; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.v-hilo .card .sep { display: block; height: 1px; margin: 1px 4px; background: linear-gradient(90deg, #f2c14e00, #f2c14ebb, #f2c14e00); }
 
-/* Long texts tighten step by step, like the game's fit classes */
-.card.fit1 :is(.lines, .sides) { gap: 1px; }
-.card.fit2 .rb small, .card.fit3 .rb small { font-size: 9px; line-height: 8px; }
+/* B · Muescas: notches stacked on the right edge, a borderless gold wash, only the number coloured */
+.v-muesca .card { --sm: .6px; }
+.v-muesca .card .own { right: 0; width: 2px; height: 9px; }
+.v-muesca .card .o1 { top: 10px; }
+.v-muesca .card .o2 { top: 22px; }
+.v-muesca .card .ct .key:is(:not(.bare), .bare:has(~ .key:not(.bare))) { color: inherit; text-shadow: 1px 1px 0 #000; }
+.v-muesca .card .sd.us { margin: 0 -2px; padding: 2px 2px; background: linear-gradient(#f2c14e00, #f2c14e1a 30%, #f2c14e1a); }
+
+/* C · Cruce: corners on opposite diagonals, just a gap, hero lines in warm text, keywords on a highlighter stroke */
+.v-cruce .card .own { width: 11px; height: 11px; }
+.v-cruce .card .o1 { top: 0; right: 0; border-top-right-radius: 8px; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.v-cruce .card .o2 { bottom: 0; left: 0; border-bottom-left-radius: 8px; clip-path: polygon(0 0, 0 100%, 100% 100%); }
+.v-cruce .card .sides { gap: 7px; }
+.v-cruce .card.fit1 .sides { gap: 3px; }
+.v-cruce .card .sd.us { color: #e6d3a3; }
+.v-cruce .card .ct .key { -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  background: linear-gradient(#0000 62%, color-mix(in srgb, var(--kc) 30%, transparent) 62% 92%, #0000 92%); }
+.v-cruce .card .ct.live .key .n { text-decoration: none; }
+
+/* D · Marco: thin corner frames, a soft gold glow under the heroes, filler dimmed */
+.v-marco .card { --sm: .6px; }
+.v-marco .card .own { right: 0; width: 13px; height: 13px; background: none; border: 0 solid var(--oc); border-right-width: 2px; }
+.v-marco .card .o1 { top: 0; border-top-width: 2px; border-top-right-radius: 8px; mask: radial-gradient(circle at 100% 0, #000 55%, #0000 100%); }
+.v-marco .card .o2 { bottom: 0; border-bottom-width: 2px; border-bottom-right-radius: 8px; mask: radial-gradient(circle at 100% 100%, #000 55%, #0000 100%); }
+.v-marco .card .sd { color: #a99fb8; }
+.v-marco .card .tg { color: inherit; }
+.v-marco .card .sd.us { margin: 0 -2px; padding: 2px 2px; background: radial-gradient(ellipse at 50% 100%, #f2c14e2e, #f2c14e00 75%); }
+
+/* E · Cinta: ribbons hanging from the top edge, a short gold dash, the strongest keywords, filler dimmed */
+.v-cinta .card { --sm: .8px; }
+.v-cinta .card .own { top: 0; width: 4px; height: 10px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%); }
+.v-cinta .card .o1 { right: 8px; }
+.v-cinta .card .o2 { right: 14px; }
+.v-cinta .card .sd { color: #a99fb8; }
+.v-cinta .card .tg { color: inherit; }
+.v-cinta .card .ct .key .n { font-size: 1.25em; }
+.v-cinta .card .sd + .sep { display: block; width: 14px; height: 2px; margin: 1px auto; border-radius: 1px; background: #f2c14e99; }

@@ -1,7 +1,7 @@
-// Throwaway prototype, round 2: the card text stays a sentence, but its keywords are coloured and bold, and five
-// variants try ways to make clear who gets each effect and which hero owns the card. Not part of the game. Cards and
-// heroes come from ../src; the sentences are rewritten here as clauses so each variant can lay them out its own way.
-import { SPR, ICON } from '../src/sprites.js';
+// Throwaway prototype, round 3: every variant refines round 2's "Dos lados" (enemy effects on top, hero effects below,
+// owner as a coloured corner). They vary the owner corner, how the two sides are split and how strong the coloured
+// keywords are. Not part of the game. Cards and heroes come from ../src; the sentences are rewritten here as clauses.
+import { ICON } from '../src/sprites.js';
 import { CARDS, HEROES, HERO_BY_ID, SYMBOLS, X, plus, sum } from '../src/data.js';
 import { localize } from '../src/es.js';
 
@@ -92,23 +92,22 @@ const FOE_SIDE = new Set(['foe', 'foes']);
 const isHero = t => !!HERO_BY_ID[t];
 
 // Receiver words. `short` leaves the enemy you pick unsaid, like today's cards; `hero` always names the hero side.
-// `tag` is the small caption the Rótulo variant puts over each line.
 const WHO = {
   es: {
-    foe: { o: ['', ''], s: ['un enemigo', 'un enemigo'], tag: 'ENEMIGO' },
-    foes: { o: ['a todos', 'a todos'], s: ['los enemigos', 'los enemigos'], tag: 'CADA ENEMIGO' },
-    ally: { s: ['un héroe', 'un héroe'], tag: 'UN HÉROE' },
-    allies: { o: ['a todos', 'a todos los héroes'], s: ['todos', 'todos los héroes'], tag: 'CADA HÉROE' },
-    weak: { o: ['al más débil', 'al héroe más débil'], tag: 'EL MÁS DÉBIL' },
-    you: { o: ['', ''], tag: 'TÚ' },
+    foe: { o: ['', ''], s: ['un enemigo', 'un enemigo'] },
+    foes: { o: ['a todos', 'a todos'], s: ['los enemigos', 'los enemigos'] },
+    ally: { s: ['un héroe', 'un héroe'] },
+    allies: { o: ['a todos', 'a todos los héroes'], s: ['todos', 'todos los héroes'] },
+    weak: { o: ['al más débil', 'al héroe más débil'] },
+    you: { o: ['', ''] },
   },
   en: {
-    foe: { o: ['', ''], s: ['an enemy', 'an enemy'], tag: 'ENEMY' },
-    foes: { o: ['to all', 'to all'], s: ['enemies', 'enemies'], tag: 'EVERY ENEMY' },
-    ally: { s: ['a hero', 'a hero'], tag: 'A HERO' },
-    allies: { o: ['to all', 'to all heroes'], s: ['all', 'all heroes'], tag: 'EVERY HERO' },
-    weak: { o: ['weakest', 'the weakest hero'], tag: 'WEAKEST HERO' },
-    you: { o: ['', ''], tag: 'YOU' },
+    foe: { o: ['', ''], s: ['an enemy', 'an enemy'] },
+    foes: { o: ['to all', 'to all'], s: ['enemies', 'enemies'] },
+    ally: { s: ['a hero', 'a hero'] },
+    allies: { o: ['to all', 'to all heroes'], s: ['all', 'all heroes'] },
+    weak: { o: ['weakest', 'the weakest hero'] },
+    you: { o: ['', ''] },
   },
 };
 
@@ -123,7 +122,10 @@ const COLOR_NAME = {
 };
 
 const nums = s => s.replace(/(×\d|\b(?:X\+Y(?:\+\d+)?|X-1|\d*[XY](?:\+\d+)?|\d+)\b)/g, '<b class="n">$1</b>');
-const kwHtml = s => s.replace(/\{(\w+) ([^}]*)\}/g, (_, k, words) => `<b class="key k-${k}">${nums(words)}</b>`);
+const kwHtml = s => s.replace(/\{(\w+) ([^}]*)\}/g, (_, k, words) => {
+  const html = nums(words);
+  return `<b class="key k-${k}${html === words ? ' bare' : ''}">${html}</b>`;
+});
 // Capitalises the first letter that is not inside a tag.
 const cap = html => html.replace(/^((?:<[^>]*>|\s)*)(\p{Ll})/u, (_, pre, ch) => pre + ch.toUpperCase());
 const tidy = s => s.replace(/\s+/g, ' ').replace(/ ([,.])/g, '$1').trim();
@@ -147,72 +149,58 @@ const sideOf = t => (FOE_SIDE.has(t) ? 'them' : 'us');
 const withRes = (html, c) => (c.mult > 1 ? `${html} <b class="n">(×2)</b>` : html);
 const sentence = (c, who) => withRes(c.clauses.map((cl, i) => (i ? clauseHtml(cl, c, who) : cap(clauseHtml(cl, c, who)))).join(', '), c);
 
+// Enemy effects on top, hero and party effects below. Each variant's CSS draws or hides the separator before the hero side.
+function twoSides(c) {
+  const part = side => c.clauses.filter(cl => sideOf(cl.t) === side).map(cl => cap(clauseHtml(cl, c, plainWho(0))));
+  const them = part('them');
+  const us = part('us');
+  const res = c.mult > 1 ? ' <b class="n">(×2)</b>' : '';
+  return `<span class="sides">${them.length ? `<span class="sd them">${them.join('. ')}${us.length ? '' : res}</span>` : ''}${us.length ? '<i class="sep"></i>' : ''}${us.length ? `<span class="sd us">${us.join('. ')}${res}</span>` : ''}</span>`;
+}
+
 const VARIANTS = [
   {
     id: 'now', name: () => L('Today', 'Hoy'),
     about: () => L('The game\'s text today, to compare.', 'El texto del juego hoy, para comparar.'),
     text: c => `<span>${T().cards[c.id].desc(c.vals, c.mult).replace(/\b(X\+Y(?:\+\d+)?|\d*[XY](?:\+\d+)?|\d+)\b/g, '<b class="n">$1</b>')}</span>`,
   },
-  {
-    id: 'clave', name: () => L('Keywords', 'Clave'),
-    about: () => L('Today\'s sentence, keywords in colour; whatever goes to heroes says "hero". Owner name kept, smaller.',
-      'La frase de hoy con las palabras clave en color; lo que va a héroes dice «héroe». Nombre del dueño, más pequeño.'),
-    text: c => `<span>${sentence(c, plainWho(1))}</span>`,
-  },
-  {
-    id: 'bando', name: () => L('Side colour', 'Bando'),
-    about: () => L('Same sentence; the words for heroes glow gold, a named hero in their own colour. Owner: thin strip on top.',
-      'La misma frase; las palabras de héroes en dorado, un héroe concreto con su color. Dueño: tira fina arriba.'),
-    text: c => `<span>${sentence(c, cl => {
-      if (isHero(cl.t)) return ` ${heroChip(cl.t)} `;
-      const w = words(cl, 1);
-      return w ? ` <span class="tg ${sideOf(cl.t)}">${w}</span> ` : ' ';
-    })}</span>`,
-  },
-  {
-    id: 'marca', name: () => L('Marker', 'Marca'),
-    about: () => L('A line per receiver: skull = enemy, gold dot = hero, coloured dot = that hero. Owner: tiny sprite at the bottom.',
-      'Una línea por destinatario: calavera = enemigo, punto dorado = héroe, de color = ese héroe. Dueño: su figurita abajo.'),
-    text: c => `<span class="lines">${c.clauses.map((cl, i) => {
-      const mark = FOE_SIDE.has(cl.t) ? `<img class="mk" src="${ICON.horns}" alt="">`
-        : cl.t === 'you' ? '' : `<i class="orb mk" style="--oc:${isHero(cl.t) ? HERO_BY_ID[cl.t].color : 'var(--gold)'}"></i>`;
-      const body = cap(clauseHtml(cl, c, plainWho(0)));
-      return `<span class="ln">${mark}${i === c.clauses.length - 1 ? withRes(body, c) : body}</span>`;
-    }).join('')}</span>`,
-  },
-  {
-    id: 'lados', name: () => L('Two sides', 'Dos lados'),
-    about: () => L('Enemy effects on top, hero effects below on a faint gold ground. Owner: coloured corner.',
-      'Lo que va a enemigos arriba, lo que va a héroes abajo sobre fondo dorado tenue. Dueño: esquina de color.'),
-    text: c => {
-      const part = side => c.clauses.filter(cl => sideOf(cl.t) === side).map(cl => cap(clauseHtml(cl, c, plainWho(0))));
-      const them = part('them');
-      const us = part('us');
-      const res = c.mult > 1 ? ' <b class="n">(×2)</b>' : '';
-      return `<span class="sides">${them.length ? `<span class="sd them">${them.join('. ')}${us.length ? '' : res}</span>` : ''}${us.length ? `<span class="sd us">${us.join('. ')}${res}</span>` : ''}</span>`;
+  ...[
+    {
+      id: 'hilo', name: () => L('Thread', 'Hilo'),
+      about: () => L('A gold hairline over what goes to heroes; keyword and number in colour, light bold. Owner: small corner; two heroes: top and bottom right.',
+        'Un hilo dorado sobre lo que va a héroes; palabra y número en color, negrita leve. Dueño: esquina pequeña; dos héroes: arriba y abajo a la derecha.'),
     },
-  },
-  {
-    id: 'rotulo', name: () => L('Label', 'Rótulo'),
-    about: () => L('Each line gets a tiny caption saying who receives it. Owner: name band tinted in the hero\'s colour.',
-      'Cada línea lleva un rótulo diminuto con quién lo recibe. Dueño: franja del nombre teñida del color del héroe.'),
-    text: c => `<span class="lines">${c.clauses.map((cl, i) => {
-      const tag = isHero(cl.t) ? T().heroes[cl.t].toUpperCase() : WHO[LANG][cl.t].tag;
-      const color = isHero(cl.t) ? HERO_BY_ID[cl.t].color : sideOf(cl.t) === 'us' ? 'var(--gold)' : 'var(--ash)';
-      const body = cap(clauseHtml(cl, c, () => ' '));
-      return `<span class="rb"><small style="color:${color}">${tag}</small><span>${i === c.clauses.length - 1 ? withRes(body, c) : body}</span></span>`;
-    }).join('')}</span>`,
-  },
+    {
+      id: 'muesca', name: () => L('Notches', 'Muescas'),
+      about: () => L('Heroes on a borderless gold wash; only the number is coloured. Owner: notch on the right edge; two heroes: two stacked notches.',
+        'Héroes sobre un velo dorado sin borde; solo el número va en color. Dueño: muesca en el borde derecho; dos héroes: dos muescas apiladas.'),
+    },
+    {
+      id: 'cruce', name: () => L('Across', 'Cruce'),
+      about: () => L('Only a gap between sides, hero lines in warm text; keywords in colour over a highlighter stroke. Owner: corner; two heroes: opposite corners.',
+        'Solo un hueco entre lados, héroes en texto cálido; claves en color sobre un trazo de rotulador. Dueño: esquina; dos héroes: esquinas opuestas.'),
+    },
+    {
+      id: 'marco', name: () => L('Frame', 'Marco'),
+      about: () => L('Soft gold glow under the heroes; filler words dimmed so keywords stand out. Owner: thin corner frame; two heroes: right top and bottom.',
+        'Brillo dorado suave bajo los héroes; el relleno se apaga y destacan las claves. Dueño: marco fino de esquina; dos héroes: arriba y abajo.'),
+    },
+    {
+      id: 'cinta', name: () => L('Ribbon', 'Cinta'),
+      about: () => L('A short gold dash between sides; strongest keywords, filler dimmed. Owner: a hanging ribbon; two heroes: two ribbons.',
+        'Un trazo dorado corto entre lados; claves más marcadas, relleno apagado. Dueño: cinta colgante; dos héroes: dos cintas.'),
+    },
+  ].map(v => ({ ...v, text: twoSides })),
 ];
 
 const app = document.getElementById('app');
 const S = {
-  v: localStorage.getItem('cardtext2-v') || 'clave',
+  v: localStorage.getItem('cardtext3-v') || 'hilo',
   die: localStorage.getItem('cardtext-die') === '1',
   view: localStorage.getItem('cardtext-view') || 'hand',
   info: null,
 };
-if (!VARIANTS.some(v => v.id === S.v)) S.v = 'clave';
+if (!VARIANTS.some(v => v.id === S.v)) S.v = 'hilo';
 const V = () => VARIANTS.find(v => v.id === S.v);
 const cardHeroes = id => CARDS[id].duo || [CARDS[id].hero];
 
@@ -240,7 +228,7 @@ function cardHtml(id, cls = '', v = V()) {
   const col = hs.map(x => HERO_BY_ID[x].color);
   return `<button class="card rar-${r} ${def.duo ? 'duo' : ''} ${cls}" style="--hc:${col[0]};--hc2:${col[1] ?? col[0]}" data-id="${id}">
     <i class="stars"></i>${r === 'c' ? '' : `<i class="gem">${r === 'r' ? '◆◆' : '◆'}</i>`}
-    <i class="own">${hs.map(x => `<img src="${SPR[x]}" alt="">`).join('')}</i>
+    ${hs.map((x, k) => `<i class="own o${k + 1}" style="--oc:${HERO_BY_ID[x].color}"></i>`).join('')}
     <div class="cn">${T().cards[id].name}</div>
     ${slotsHtml(def, c.vals)}
     <div class="ct ${c.vals ? 'live' : ''}">${v.text(c)}</div>
@@ -339,7 +327,7 @@ window.cardtextSet = (o = {}) => {
 };
 
 const save = () => {
-  localStorage.setItem('cardtext2-v', S.v);
+  localStorage.setItem('cardtext3-v', S.v);
   localStorage.setItem('cardtext-die', S.die ? '1' : '0');
   localStorage.setItem('cardtext-view', S.view);
   localStorage.setItem('cardtext-lang', LANG);
