@@ -5,7 +5,7 @@ import {
 } from './data.js';
 import { localize, MOVES } from './es.js';
 
-const VERSION = 'v4.80';
+const VERSION = 'v4.81';
 const SAVE_KEY = 'godbone.run.v3b';
 const PROFILE_KEY = 'godbone.profile.v1';
 const ROOMS_PER_REGION = 3;
@@ -2187,6 +2187,8 @@ function banner(text) {
 const icon = name => (name ? `<img class="icon" src="${ICON[name]}" alt="">` : '');
 const symIcon = t => icon(SYMBOLS[t]?.icon);
 const heroName = id => HERO_BY_ID[id].name;
+// The hero's face, so who a thing belongs to never rests on colour alone.
+const heroHead = id => `<img class="hhead" src="${SPR[HERO_BY_ID[id].sprite]}" alt="">`;
 const kwTag = k => (k ? `<span class="kw kw-${k}">${KEYWORDS[k].name[0]}</span>` : '');
 
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
@@ -2538,7 +2540,7 @@ function cardHtml(id, attrs, cls = '', values = null, mult = 1, omen = false, pl
   const live = values?.some(v => v != null);
   return `<button class="card rar-${rarityOf(id)} ${def.duo ? 'duo' : ''} ${cls}" style="--hc:${h.color}${extra.snapAge != null ? `;--snap:${-extra.snapAge}ms` : ''}" ${attrs}>
     <i class="stars"></i>${omen ? '<div class="omen-tag">×2</div>' : ''}${rarityOf(id) === 'c' ? '' : `<i class="gem">${rarityOf(id) === 'r' ? '◆◆' : '◆'}</i>`}
-    ${heroes.map((x, k) => `<i class="own o${k + 1}" style="--oc:${x.color}"></i>`).join('')}
+    ${heroes.map((x, k) => `<i class="own o${k + 1}" style="--oc:${x.color}"></i><img class="ownhead o${k + 1}" src="${SPR[x.sprite]}" alt="">`).join('')}
     <div class="cn">${def.name}${plus ? `<span class="plus">+${plus}</span>` : ''}</div>
     ${slotsHtml(def, values, extra)}
     <div class="ct ${live ? 'live' : ''}">${cardTextHtml(id, values, mult)}</div>
@@ -2953,6 +2955,12 @@ function runsScreen() {
 }
 
 
+// One fact per row: an icon, the term in bold, then what it does.
+const irow = (ic, text) => {
+  const m = text.match(/^([^:<]{1,28}): (.*)$/s);
+  return `<div class="irow${ic ? '' : ' noic'}">${icon(ic)}<div>${m ? `<b>${m[1]}</b> ${m[2]}` : text}</div></div>`;
+};
+
 function infoFor(key) {
   const [kind, arg] = key.split(':');
   const f = S.fight;
@@ -2974,7 +2982,13 @@ function infoFor(key) {
     const plus = kind === 'card' && f.hand[+arg].plus ? (def.grows ? L(`<br>Grown: deals ${f.hand[+arg].plus} more this fight.`, `<br>Crecida: inflige ${f.hand[+arg].plus} más este combate.`) : L(`<br>Carved: its dice count ${f.hand[+arg].plus} higher.`, `<br>Tallada: sus dados cuentan ${f.hand[+arg].plus} más.`)) : '';
     const who = def.duo ? L(`Duo card: needs ${def.duo.map(heroName).join(' and ')} alive`, `Carta dúo: necesita vivos a ${def.duo.map(heroName).join(' y ')}`) : L(`${heroName(def.hero)}'s card`, `Carta de ${heroName(def.hero)}`);
     const evolved = def.evolvedFrom ? L(`<br>Evolved from ${CARDS[def.evolvedFrom].name}.`, `<br>Evoluciona de ${CARDS[def.evolvedFrom].name}.`) : '';
-    return [def.name, `<span class="ctext">${cardTextHtml(id, null, 1, false)}</span>.<br>${needs}${reso}${plus}${def.help ? `<br>${def.help}` : ''}${evolved}<br><small>${RARITY[rarityOf(id)]} · ${who}</small>`];
+    const owners = def.duo || [def.hero];
+    const rows = [irow(def.slots.length ? null : 'gem', needs)];
+    if (reso) rows.push(irow('any', reso.replace(/^<br>/, '')));
+    if (plus) rows.push(irow('up', plus.replace(/^<br>/, '')));
+    if (def.help) rows.push(irow(null, def.help));
+    if (evolved) rows.push(irow('sprout', evolved.replace(/^<br>/, '')));
+    return [def.name, `<p class="ctext big">${cardTextHtml(id, null, 1, false)}</p>${rows.join('')}<p class="foot owner">${owners.map(heroHead).join('')}${who} · ${RARITY[rarityOf(id)]}</p>`];
   }
   if (kind === 'enemy') {
     const e = f.enemies[+arg];
@@ -2991,31 +3005,36 @@ function infoFor(key) {
             : it.kind === 'blockAll' ? L(`Next: ${m}, every enemy gains ${it.amount} block.`, `Próximo: ${m}, cada enemigo gana ${it.amount} de bloqueo.`)
               : L(`Next: ${m}, calls another ${ENEMIES[it.what].name} and gains ${it.block} block.`, `Próximo: ${m}, llama a otro ${ENEMIES[it.what].name} y gana ${it.block} de bloqueo.`);
     const st = [];
-    if (e.offered) st.push(L('Halved: its attack this turn deals half.', 'A la mitad: su ataque de este turno hace la mitad.'));
-    if (e.paid && !e.offered) st.push(L(`Offered ${e.paid} of ${OFFER_NEED}. Tap it to take the dice back.`, `Ofrecido ${e.paid} de ${OFFER_NEED}. Tócalo para recuperar los dados.`));
-    if (e.block) st.push(L(`Block ${e.block}: absorbs damage until its next turn.`, `Bloqueo ${e.block}: absorbe daño hasta su siguiente turno.`));
+    if (e.offered) st.push(['any', L('Halved: its attack this turn deals half.', 'A la mitad: su ataque de este turno hace la mitad.')]);
+    if (e.paid && !e.offered) st.push(['any', L(`Offered ${e.paid} of ${OFFER_NEED}. Tap it to take the dice back.`, `Ofrecido ${e.paid} de ${OFFER_NEED}. Tócalo para recuperar los dados.`)]);
+    if (e.block) st.push(['shield', L(`Block ${e.block}: absorbs damage until its next turn.`, `Bloqueo ${e.block}: absorbe daño hasta su siguiente turno.`)]);
     const to = spreadTarget(e);
     const half = e.blackDeath ? e.poison : Math.floor(e.poison / 2);
     if (e.poison) {
-      st.push(L(`Poison ${e.poison}: loses that much HP at the start of its turn, then poison drops by 1.${to && e.poison > 1 ? ` If it dies, ${half} poison jumps to ${ENEMIES[to.id].name}.` : ''}`,
-        `Veneno ${e.poison}: pierde esos PV al empezar su turno y luego el veneno baja 1.${to && e.poison > 1 ? ` Si muere, ${half} de veneno salta a ${ENEMIES[to.id].name}.` : ''}`));
+      st.push(['drop', L(`Poison ${e.poison}: loses that much HP at the start of its turn, then poison drops by 1.${to && e.poison > 1 ? ` If it dies, ${half} poison jumps to ${ENEMIES[to.id].name}.` : ''}`,
+        `Veneno ${e.poison}: pierde esos PV al empezar su turno y luego el veneno baja 1.${to && e.poison > 1 ? ` Si muere, ${half} de veneno salta a ${ENEMIES[to.id].name}.` : ''}`)]);
     }
-    if (e.chill) st.push(e.permafrost ? L(`Chill ${e.chill}: its attacks deal ${e.chill} less, never below 1. Permafrost: it never fades.`, `Frío ${e.chill}: sus ataques hacen ${e.chill} menos, nunca menos de 1. Permafrost: nunca baja.`)
-      : L(`Chill ${e.chill}: its attacks deal ${e.chill} less, never below 1. Halves after each of its turns.`, `Frío ${e.chill}: sus ataques hacen ${e.chill} menos, nunca menos de 1. Se reduce a la mitad tras cada uno de sus turnos.`));
+    if (e.chill) st.push(['snow', e.permafrost ? L(`Chill ${e.chill}: its attacks deal ${e.chill} less, never below 1. Permafrost: it never fades.`, `Frío ${e.chill}: sus ataques hacen ${e.chill} menos, nunca menos de 1. Permafrost: nunca baja.`)
+      : L(`Chill ${e.chill}: its attacks deal ${e.chill} less, never below 1. Halves after each of its turns.`, `Frío ${e.chill}: sus ataques hacen ${e.chill} menos, nunca menos de 1. Se reduce a la mitad tras cada uno de sus turnos.`)]);
     if (e.burn) {
-      st.push(L(`Burn ${e.burn}: each time it attacks, it takes ${e.burn} damage, then burn drops by 1.${e.eternal ? ' Eternal Flame: it never drops.' : ''}${e.poison ? ' Fever: while it burns, its poison doesn\'t drop.' : ''}`,
-        `Quemadura ${e.burn}: cada vez que ataca recibe ${e.burn} de daño y luego la quemadura baja 1.${e.eternal ? ' Llama eterna: nunca baja.' : ''}${e.poison ? ' Fiebre: mientras arde, su veneno no baja.' : ''}`));
+      st.push(['fire', L(`Burn ${e.burn}: each time it attacks, it takes ${e.burn} damage, then burn drops by 1.${e.eternal ? ' Eternal Flame: it never drops.' : ''}${e.poison ? ' Fever: while it burns, its poison doesn\'t drop.' : ''}`,
+        `Quemadura ${e.burn}: cada vez que ataca recibe ${e.burn} de daño y luego la quemadura baja 1.${e.eternal ? ' Llama eterna: nunca baja.' : ''}${e.poison ? ' Fiebre: mientras arde, su veneno no baja.' : ''}`)]);
     }
-    if (e.frozen) st.push(L(`Frozen: skips its next turn. Brittle: hits ignore its block and Bone plate, and hits of ${BRITTLE} or more deal double.`, `Congelado: pierde su siguiente turno. Quebradizo: los golpes ignoran su bloqueo y su Coraza de hueso, y los de ${BRITTLE} o más hacen el doble.`));
-    (e.tricks || []).forEach(t => st.push(`<b>${TRICKS[t].name}</b>: ${TRICKS[t].help}${t === 'seal' && e.seal ? L(` Now: ${SYMBOLS[e.seal].name.toLowerCase()} slots.`, ` Ahora: huecos de ${SYMBOLS[e.seal].name.toLowerCase()}.`) : ''}`));
+    if (e.frozen) st.push(['ice', L(`Frozen: skips its next turn. Brittle: hits ignore its block and Bone plate, and hits of ${BRITTLE} or more deal double.`, `Congelado: pierde su siguiente turno. Quebradizo: los golpes ignoran su bloqueo y su Coraza de hueso, y los de ${BRITTLE} o más hacen el doble.`)]);
+    (e.tricks || []).forEach(t => st.push([TRICKS[t].icon, `${TRICKS[t].name}: ${TRICKS[t].help}${t === 'seal' && e.seal ? L(` Now: ${SYMBOLS[e.seal].name.toLowerCase()} slots.`, ` Ahora: huecos de ${SYMBOLS[e.seal].name.toLowerCase()}.`) : ''}`]));
     const pattern = def.pattern === 'cycle' ? L('Repeats its moves in the same order.', 'Repite sus movimientos en el mismo orden.') : L('Picks a move at random each turn.', 'Elige un movimiento al azar cada turno.');
-    return [def.name, `${L('HP', 'PV')} ${e.hp}/${e.max}<br>${next}<br>${st.join('<br>')}${st.length ? '<br>' : ''}<small>${pattern}</small>`];
+    const nextIcon = e.frozen ? 'ice' : it.kind === 'attack' || it.kind === 'drain' ? 'claw' : it.kind === 'summon' ? 'egg' : 'shield';
+    return [def.name, `${hpBar(e.hp, e.max)}<h4>${L('Next move', 'Próximo movimiento')}</h4>${irow(nextIcon, next.replace(/^(?:Next|Próximo): ([^,.]+)/, '<b>$1</b>'))}
+      ${st.length ? `<h4>${L('On it now', 'Ahora tiene')}</h4>${st.map(([ic, t]) => irow(ic, t)).join('')}` : ''}<p class="foot">${pattern}</p>`];
   }
   if (kind === 'hero') {
     const h = heroById(arg);
     const def = heroDef(h);
-    const blk = h.block ? L(`<br>Block ${h.block}: absorbs damage to ${def.name} only, until your next turn.`, `<br>Bloqueo ${h.block}: absorbe daño solo de ${def.name}, hasta tu siguiente turno.`) : '';
-    return [def.name, `${L('HP', 'PV')} ${h.hp}/${maxHp(h)}${alive(h) ? '' : L(' (fallen: no dice, and its cards can\'t be played until a Mend door raises it)', ' (caído: sin dados, y sus cartas no se pueden jugar hasta que una puerta de Sanar lo levante)')}${blk}<br>${def.role}${heroDiceHtml(h)}`];
+    const rows = [];
+    if (!alive(h)) rows.push(irow('skull', L('Fallen: no dice, and its cards can\'t be played until a Mend door raises it.', 'Caído: sin dados, y sus cartas no se pueden jugar hasta que una puerta de Sanar lo levante.')));
+    if (h.block) rows.push(irow('shield', L(`Block ${h.block}: absorbs damage to ${def.name} only, until your next turn.`, `Bloqueo ${h.block}: absorbe daño solo de ${def.name}, hasta tu siguiente turno.`)));
+    if (S.fight && incoming(h) > 0) rows.push(irow('claw', L(`Coming: ${incoming(h)} damage when your turn ends.`, `Recibirá: ${incoming(h)} de daño al terminar tu turno.`)));
+    return [`${heroHead(h.id)}${def.name}`, `${hpBar(h.hp, maxHp(h))}${rows.join('')}<p class="role">${def.role}</p><h4>${L('Dice', 'Dados')}</h4>${heroDiceHtml(h)}`];
   }
   if (kind === 'door') {
     const d = S.route.doors[+arg];
@@ -3157,12 +3176,12 @@ const GUIDE = [
       const hit = S.heroes.filter(x => incoming(x) > 0);
       const h = hit[0];
       if (hit.length > 1 && hit.length === S.heroes.filter(alive).length && hit.every(x => incoming(x) === incoming(h))) {
-        return L(`Above each enemy: its next move. -${incoming(h)} on every hero is what each will lose when your turn ends, unless you block.`,
-          `Encima de cada enemigo: su próximo movimiento. -${incoming(h)} en cada héroe es lo que perderá cada uno al acabar tu turno, salvo que lo bloquees.`);
+        return L(`Above each enemy: its next move (tap it for details). -${incoming(h)} on every hero is what each will lose when your turn ends, unless you block.`,
+          `Encima de cada enemigo: su próximo movimiento (tócalo para ver más). -${incoming(h)} en cada héroe es lo que perderá cada uno al acabar tu turno, salvo que lo bloquees.`);
       }
       const name = HERO_BY_ID[h.id].name;
-      return L(`Above each enemy: its next move. -${incoming(h)} on ${name} is what they'll lose when your turn ends, unless you block.`,
-        `Encima de cada enemigo: su próximo movimiento. -${incoming(h)} en ${name} es lo que perderá al acabar tu turno, salvo que lo bloquees.`);
+      return L(`Above each enemy: its next move (tap it for details). -${incoming(h)} on ${name} is what they'll lose when your turn ends, unless you block.`,
+        `Encima de cada enemigo: su próximo movimiento (tócalo para ver más). -${incoming(h)} en ${name} es lo que perderá al acabar tu turno, salvo que lo bloquees.`);
     } },
   { id: 'play', free: true, top: true, when: () => firstTurn() && (playCount > 0 || (guidePair = firstPair())), until: () => seenAt.play != null && playCount > seenAt.play,
     at: () => $('.tray'), demo: () => guidePair && [{ el: `[data-die="${guidePair.di}"]`, press: true, carry: true }, { el: `[data-a=card][data-i="${guidePair.ci}"]`, drop: true }],
@@ -3444,11 +3463,30 @@ function endDrag(p, e) {
 
 const ROOM_DONE = ['event', 'evolve'];
 
+// A tap opens the info sheet on things a tap would not act on: units outside targeting, chips, the party, torches.
+// Dice, cards, doors and rewards act on a tap, so there it stays a long press.
+function tapOpensInfo(infoEl, el) {
+  if (!el) return true;
+  const a = el.dataset.a;
+  if (a !== 'enemy' && a !== 'hero') return false;
+  const f = S.fight;
+  if (!f || f.sub !== 'play') return true;
+  if (a === 'hero') return f.targeting == null || f.targetKind !== 'ally';
+  const e = f.enemies[+el.dataset.i];
+  return f.targeting == null && !offerOpen(e) && !(e.paid && !e.offered);
+}
+
 let verTaps = 0, verAt = 0;
 app.addEventListener('click', e => {
   if (Date.now() < suppressUntil) return;
   if (info) { info = null; return render(); }
   const el = e.target.closest('[data-a]');
+  const infoEl = e.target.closest('[data-info]');
+  if (infoEl && !S.busy && tapOpensInfo(infoEl, el)) {
+    info = infoEl.dataset.info;
+    log('info', { key: info.split(':')[0], how: 'tap' });
+    return render();
+  }
   if (!el) return;
   const a = el.dataset.a;
   const i = +el.dataset.i;

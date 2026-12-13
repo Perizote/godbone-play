@@ -291,6 +291,20 @@ b { font-weight: normal; }
 .sheet b { color: var(--bone); }
 .sheet .sub { margin-top: 8px; }
 .sheet small { color: var(--ash); }
+.sheet h3 { display: flex; align-items: center; gap: 8px; }
+.sheet h3 .hhead { width: 32px; height: 32px; }
+.sheet h4 { font-size: 15px; font-weight: normal; letter-spacing: 2px; text-transform: uppercase; color: #8d809c; margin: 10px 0 4px; }
+.sheet .hp { margin: 2px 0 4px; }
+.sheet .irow { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; padding: 4px 0; border-top: 1px solid #ffffff10; }
+.sheet .irow:first-of-type { border-top: 0; }
+.sheet .irow.noic { grid-template-columns: 1fr; }
+.sheet .irow .icon { width: 20px; height: 20px; margin-top: 1px; }
+.sheet .irow b { color: var(--gold); font-weight: normal; }
+.sheet .ctext.big { font-size: 21px; line-height: 23px; margin: 2px 0 6px; color: var(--bone); }
+.sheet .role { margin: 8px 0 0; color: var(--bone2); }
+.sheet .foot { margin-top: 8px; font-size: 15px; color: #8d809c; }
+.sheet .foot .hhead { width: 20px; height: 20px; margin-right: 3px; }
+.hhead { image-rendering: pixelated; vertical-align: middle; }
 
 /* ---------- effects ---------- */
 
@@ -809,6 +823,11 @@ b { font-weight: normal; }
 .card .own { position: absolute; z-index: 2; width: 11px; height: 11px; pointer-events: none; background: var(--oc); }
 .card .own.o1 { top: 0; right: 0; border-top-right-radius: 8px; clip-path: polygon(0 0, 100% 0, 100% 100%); }
 .card .own.o2 { bottom: 0; left: 0; border-bottom-left-radius: 8px; clip-path: polygon(0 0, 0 100%, 100% 100%); }
+/* The owner's face sits in the corner too: colour alone fails colour-blind players on small marks. */
+.card .own { width: 19px; height: 19px; }
+.card .ownhead { position: absolute; z-index: 2; width: 10px; height: 10px; image-rendering: pixelated; pointer-events: none; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+.card .ownhead.o1 { top: 1px; right: 1px; }
+.card .ownhead.o2 { bottom: 1px; left: 1px; }
 .card .omen-tag { top: -8px; right: auto; left: 50%; translate: -50% 0; }
 .k-dmg { --kc: color-mix(in srgb, var(--atk) 78%, #fff); }
 .k-blk { --kc: color-mix(in srgb, var(--def) 70%, #fff); }
