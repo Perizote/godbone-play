@@ -10,7 +10,7 @@ localize();
 
 const VARIANTS = [
   { id: 'a', name: 'A · Muro por enemigo', term: 'Muro', note: 'Un muro de fuego delante de cada enemigo, más alto cuanto más quema. Solo lo cruza quien ataca.' },
-  { id: 'c', name: 'B · Pompa de fuego', term: 'Llamas', note: 'Una pompa de fuego envuelve a tus héroes. Cada ataque enseña lo que le costará al enemigo.' },
+  { id: 'c', name: 'B · Cúpula de fuego', term: 'Llamas', note: 'Una cúpula de fuego cubre a tus héroes y apunta a los enemigos. Cada ataque enseña lo que le costará al enemigo.' },
   { id: 'e', name: 'C · Cortina al atacar', term: 'Quema', note: 'El número sigue en el enemigo. Al atacar se alza una cortina de fuego que tiene que cruzar.' },
 ];
 
@@ -247,20 +247,21 @@ function fit(cv, px = 3) {
 // How tall a wall stands for an amount of burn.
 const levelFor = (n, flare) => (n ? Math.min(1, 0.38 + n * 0.11) * (flare ? 1.3 : 1) : 0);
 
-// The fire bubble round a hero: a faint orange shell, its rim licked by small flames that climb towards the top.
+// The fire dome over a hero: half a bubble, open at the ground, its flames leaning out towards the enemies.
+const DOME = { cy: 0.97, ry: 0.88 };
 function bubbleCells(W, H, seed, hot) {
   const cells = new Map();
-  const cx = (W - 1) / 2, cy = H * 0.58, rx = W / 2 - 2, ry = H * 0.4;
-  for (let a = 0; a < 360; a += 3) {
+  const cx = (W - 1) / 2, cy = H * DOME.cy, rx = W / 2 - 4, ry = H * DOME.ry - 4;
+  for (let a = 180; a <= 360; a += 2) {
     const rad = (a * Math.PI) / 180;
-    const x = Math.round(cx + rx * Math.cos(rad)), y = Math.round(cy + ry * Math.sin(rad));
+    const x = cx + rx * Math.cos(rad), y = cy + ry * Math.sin(rad);
+    const nx = Math.cos(rad) / rx, ny = Math.sin(rad) / ry, nl = Math.hypot(nx, ny);
     const up = Math.max(0, -Math.sin(rad));
-    const lick = Math.max(0, Math.sin(tick * 0.9 + a * 0.21 + seed)) * (1 + up * 2.5) * (hot ? 2.2 : 1);
-    cells.set(`${x},${y}`, Math.sin(tick * 1.3 + a * 0.5) > 0.3 ? 'y' : 'o');
+    const lick = (0.6 + Math.max(0, Math.sin(tick * 0.9 + a * 0.19 + seed)) * (1 + up * 2.2)) * (hot ? 2 : 1);
+    cells.set(`${Math.round(x)},${Math.round(y)}`, Math.sin(tick * 1.3 + a * 0.5) > 0.2 ? 'y' : 'o');
     for (let k = 1; k <= Math.round(lick); k++) {
-      const c = k === 1 ? 'o' : k === 2 ? 'R' : 'r';
-      const key = `${x},${y - k}`;
-      if (!cells.has(key)) cells.set(key, c);
+      const key = `${Math.round(x + (nx / nl) * k)},${Math.round(y + (ny / nl) * k)}`;
+      if (!cells.has(key)) cells.set(key, k === 1 ? 'o' : k === 2 ? 'R' : 'r');
     }
   }
   return cells;
@@ -282,9 +283,12 @@ function drawFire() {
     blit(cv, bubbleCells(W, H, i * 2.1, hot), hot ? stepSparks(cv, W, H, 0.9, H * 0.5) : []);
     ctx.save();
     ctx.globalCompositeOperation = 'destination-over';
-    ctx.fillStyle = hot ? 'rgba(255, 170, 70, 0.34)' : 'rgba(224, 122, 46, 0.16)';
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, hot ? 'rgba(255, 170, 70, 0.4)' : 'rgba(224, 122, 46, 0.22)');
+    g.addColorStop(1, 'rgba(224, 122, 46, 0.02)');
+    ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.ellipse((W - 1) / 2, H * 0.58, W / 2 - 2, H * 0.4, 0, 0, Math.PI * 2);
+    ctx.ellipse((W - 1) / 2, H * DOME.cy, W / 2 - 4, H * DOME.ry - 4, 0, Math.PI, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   });

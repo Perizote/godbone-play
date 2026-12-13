@@ -16,7 +16,7 @@
 .fw-idle { opacity: .55; filter: saturate(.6); }
 
 /* B: the fire bubble round each hero, and what each attack will cost its enemy */
-.fw-bubble { position: absolute; left: 50%; bottom: -10px; translate: -50% 0; width: 170%; height: 150%; z-index: -1; }
+.fw-bubble { position: absolute; left: 50%; bottom: -4px; translate: -50% 0; width: 205%; height: 142%; z-index: -1; }
 .fw-cost { display: inline-flex; align-items: center; gap: 1px; margin-left: 4px; padding: 0 3px; border-left: 2px solid #5a3a2a; color: #ffb27a; }
 .fw-cost .icon { width: 14px; height: 14px; }
 .fw-cost b { color: #ffb27a; }
