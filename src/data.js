@@ -659,7 +659,7 @@ export const REGIONS = {
     faces: ['card', 'card', 'engrave', 'engrave', 'heal', 'quiet'], guardian: ['hound'], guardianTricks: [['thief']],
   },
   eye: {
-    name: 'The Eye', rule: 'Glare: enemies hit 1 harder, but any face showing 1 or 2 counts as 3.',
+    name: 'The Eye', rule: 'Glare: enemies hit 1 harder, but every die is worth 1 more.',
     faces: ['card', 'card', 'heal', 'card', 'engrave', 'engrave'], guardian: ['hound'], guardianTricks: [['seal']],
   },
 };

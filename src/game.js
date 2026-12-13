@@ -5,7 +5,7 @@ import {
 } from './data.js';
 import { localize, MOVES } from './es.js';
 
-const VERSION = 'v4.87';
+const VERSION = 'v4.89';
 const SAVE_KEY = 'godbone.run.v3b';
 const PROFILE_KEY = 'godbone.profile.v1';
 const ROOMS_PER_REGION = 3;
@@ -114,14 +114,17 @@ const recordOf = s => ({ id: s.id, version: s.version, player: s.player, started
 const runRecord = () => recordOf(S);
 
 // The server replaces everything it holds for the run from event `from` on, so sending a batch twice is harmless.
-// keepalive lets a send finish after the app is closed, but only for bodies under 64 KB.
-const MAX_BATCH = 200;
+// keepalive lets a send finish after the app is closed, but browsers refuse a keepalive body over 64 KB outright,
+// so a backlog that big would fail on every retry and block everything after it: big bodies go without it.
+const MAX_BATCH = 60;
+const KEEPALIVE_MAX = 60000;
 const LOG_URL = globalThis.location?.hostname.endsWith('github.io') ? 'https://godbone.godbone.workers.dev/api/log' : 'api/log';
 const postEvents = (s, from, events) => {
   const { log: _, ...meta } = recordOf(s);
+  const body = JSON.stringify({ ...meta, from, events });
   return fetch(LOG_URL, {
-    method: 'POST', keepalive: true, headers: { 'Content-Type': LOG_URL === 'api/log' ? 'application/json' : 'text/plain' },
-    body: JSON.stringify({ ...meta, from, events }),
+    method: 'POST', keepalive: body.length < KEEPALIVE_MAX, headers: { 'Content-Type': LOG_URL === 'api/log' ? 'application/json' : 'text/plain' },
+    body,
   }).then(r => r.ok, () => false);
 };
 
@@ -674,11 +677,11 @@ const rollingDice = new Set();
 const between = (a, b) => a + Math.random() * (b - a);
 const READ_MS = 380;
 
-// A face as the tray shows it: the Eye's 1s count 3 and Heavy adds 2.
+// A face as the tray shows it: the Eye adds 1 and Heavy adds 2.
 function bodyFace(s) {
   const x = parseFace(s);
   if (x.t === 'blank') return BLANK;
-  const v = (F().region === 'eye' && (x.v === 1 || x.v === 2) ? 3 : x.v) + (x.k === 'h' ? 2 : 0);
+  const v = x.v + (F().region === 'eye' ? 1 : 0) + (x.k === 'h' ? 2 : 0);
   return `<span class="sym">${symIcon(x.t)}</span><span class="dv">${v}</span>${kwTag(x.k)}`;
 }
 
@@ -962,7 +965,7 @@ async function reroll() {
 
 // ---------- omen: one announced dice pattern per turn ----------
 
-const baseValue = d => (F().region === 'eye' && (d.face.v === 1 || d.face.v === 2) ? 3 : d.face.v);
+const baseValue = d => d.face.v + (F().region === 'eye' && d.face.t !== 'blank' ? 1 : 0);
 
 const OMEN_REWARD = {
   three: { text: L('one of your dice ×3', 'uno de tus dados ×3'), short: L('die ×3', 'dado ×3') },
@@ -973,7 +976,7 @@ const OMEN_REWARD = {
 };
 const OMEN_SYMBOLS = ['atk', 'def', 'psn', 'frost', 'arc'];
 
-const omenFace = (x, region) => ({ t: x.t, v: x.t === 'blank' ? 0 : region === 'eye' && (x.v === 1 || x.v === 2) ? 3 : x.v });
+const omenFace = (x, region) => ({ t: x.t, v: x.t === 'blank' ? 0 : region === 'eye' ? x.v + 1 : x.v });
 const symMatch = (o, x) => x.t === o.sym || x.t === 'wild';
 
 function omenTest(o, fs) {

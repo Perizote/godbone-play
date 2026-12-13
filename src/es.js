@@ -234,7 +234,7 @@ export function localize() {
     ribcage: { name: 'El Costillar', short: 'Costillar', rule: 'Armadura de hueso: en cada combate, enemigos y héroes empiezan con 5 de bloqueo.' },
     lungs: { name: 'Los Pulmones', short: 'Pulmones', rule: 'Aire enrarecido: +1 relanzamiento cada turno, pero tienes una carta menos en la mano.' },
     gut: { name: 'Las Entrañas', short: 'Entrañas', rule: 'Bilis: los enemigos tienen un 25% más de PV, pero cada héroe se cura 2 tras cada combate.' },
-    eye: { name: 'El Ojo', short: 'Ojo', rule: 'Mirada: los enemigos golpean 1 más fuerte, pero toda cara que muestre 1 o 2 cuenta como 3.' },
+    eye: { name: 'El Ojo', short: 'Ojo', rule: 'Mirada: los enemigos golpean 1 más fuerte, pero todos tus dados valen 1 más.' },
   });
   set(PRIZES, {
     card: { name: 'Carta', sub: 'Carta nueva', help: 'Gana el combate y añade una de tres cartas a tu mazo.' },
