@@ -5,7 +5,7 @@ import {
 } from './data.js';
 import { localize, MOVES } from './es.js';
 
-const VERSION = 'v4.77';
+const VERSION = 'v4.78';
 const SAVE_KEY = 'godbone.run.v3b';
 const PROFILE_KEY = 'godbone.profile.v1';
 const ROOMS_PER_REGION = 3;
@@ -2873,25 +2873,25 @@ const GUIDE = [
     at: () => $('.tray'), demo: () => guidePair && [{ el: `[data-die="${guidePair.di}"]`, press: true, carry: true }, { el: `[data-a=card][data-i="${guidePair.ci}"]`, drop: true }],
     say: () => L('Drag a die onto a card with its symbol.', 'Arrastra un dado a una carta con su símbolo.') },
   // The omen is taught in two acts, each waiting for its own gesture: keep the dice that already fit, then reroll the rest.
-  { id: 'omen', top: true, allow: '.tray', when: () => omenOpen() && keepDice().length > 0, until: () => rollCount > (seenAt.omen ?? rollCount) || (keepDice().length > 0 && keepDice().every(k => F().dice[k].held)),
+  { id: 'omen', top: true, allow: '.tray, [data-a=card], [data-a=reroll]', when: () => omenOpen() && keepDice().length > 0, until: () => rollCount > (seenAt.omen ?? rollCount) || keepDice().some(k => F().dice[k].held),
     at: () => $('.omen'), demo: () => [{ el: `[data-die="${keepDie()}"]`, press: true }],
     say: () => L('OMEN: get these dice to win the prize on its right. Tap the dice that already fit to keep them.', 'PRESAGIO: consigue estos dados y gana el premio de su derecha. Toca los dados que ya encajan para guardarlos.') },
   { id: 'bless', free: true, top: true, when: () => inFight() && F().bless && F().sub === 'play' && $('.die.blessable'), until: () => !F().bless,
     at: () => $('.og-prize'), demo: () => [{ el: '.og-prize.wait .golddie', press: true, carry: true }, { el: '.die.blessable', drop: true }],
     say: () => L('Omen won! Drag the golden die onto a lit die: it triples.', '¡Presagio cumplido! Arrastra el dado dorado a un dado iluminado: se triplica.') },
-  { id: 'reroll', top: true, allow: '.tray, [data-a=reroll]', when: () => omenOpen() && (P.guide.omen || !keepDice().length), until: () => seenAt.reroll != null && rollCount > seenAt.reroll,
+  { id: 'reroll', top: true, allow: '.tray, [data-a=card], [data-a=reroll]', when: () => omenOpen() && (P.guide.omen || !keepDice().length), until: () => seenAt.reroll != null && rollCount > seenAt.reroll,
     at: () => $('[data-a=reroll]'), demo: () => [{ el: '[data-a=reroll]', press: true }],
     say: () => L('Now Reroll: kept dice stay, the rest roll again.', 'Ahora relanza: los dados guardados se quedan y el resto vuelve a rodar.') },
 
-  { id: 'fallen', next: true, under: true, when: () => inFight() && S.heroes.some(h => !alive(h)), at: () => $('.row.heroes .unit.dead'),
+  { id: 'fallen', keep: true, next: true, under: true, when: () => inFight() && S.heroes.some(h => !alive(h)), at: () => $('.row.heroes .unit.dead'),
     say: () => L('A fallen hero has no dice until a Mend door raises them.', 'Un héroe caído no tiene dados hasta que una puerta de Sanar lo levante.') },
-  { id: 'sealed', next: true, when: inFight, at: () => $('.hand .slot.sealed'),
+  { id: 'sealed', keep: true, next: true, when: inFight, at: () => $('.hand .slot.sealed'),
     say: () => L('Seal: this enemy blocks this symbol for the turn. Play your other dice.', 'Sello: este enemigo bloquea este símbolo durante el turno. Juega tus otros dados.') },
-  { id: 'offering', next: true, when: inFight, at: () => $('.offer-slot:not(.done)'),
+  { id: 'offering', keep: true, next: true, when: inFight, at: () => $('.offer-slot:not(.done)'),
     say: () => L('Offering: tap this enemy, then dice adding up to 4. Its hit is halved.', 'Ofrenda: toca este enemigo y luego dados que sumen 4. Su golpe se reduce a la mitad.') },
-  { id: 'thief', next: true, when: inFight, at: () => $('.tb-thief.held'),
+  { id: 'thief', keep: true, next: true, when: inFight, at: () => $('.tb-thief.held'),
     say: () => L(`Thief: it stole a die. Hit it for ${THIEF_FREE} this turn to get it back.`, `Ladrón: te ha robado un dado. Hazle ${THIEF_FREE} de daño este turno para recuperarlo.`) },
-  { id: 'plate', next: true, when: inFight, at: () => $('.tb-plate'),
+  { id: 'plate', keep: true, next: true, when: inFight, at: () => $('.tb-plate'),
     say: () => L('Bone plate: hits of 3 or less do nothing. Hit for 4+, or use poison, burn or freeze.', 'Coraza de hueso: los golpes de 3 o menos no hacen nada. Golpea por 4+, o usa veneno, quemadura o hielo.') },
   { id: 'resohint', next: true, when: () => inFight() && F().resoCard && F().turn === 2 && F().hand.some(c => c.id === F().resoCard && c.slots.every(x => x == null)),
     at: () => $(`[data-a=card][data-i="${F().hand.findIndex(c => c.id === F().resoCard)}"]`),
@@ -2911,9 +2911,9 @@ let playCount = 0, rollCount = 0;
 const seenAt = {};
 function coach() {
   coachOn = null;
-  if (S?.phase && !P.guide.off && !info && !S.busy) {
+  if (S?.phase && !info && !S.busy) {
     for (const st of GUIDE) {
-      if (P.guide[st.id] || !st.when()) continue;
+      if (P.guide[st.id] || (P.guide.off && !st.keep) || !st.when()) continue;
       if (st.until?.()) { guideDone(st, 'done'); continue; }
       const el = st.at();
       if (!el) continue;
