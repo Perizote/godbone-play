@@ -15,16 +15,17 @@
 .fw-at { top: 0; translate: -50% 0; }
 .fw-idle { opacity: .55; filter: saturate(.6); }
 
-/* C: heroes wreathed in fire, and what each attack will cost its enemy */
-.fw-aura { position: absolute; left: 50%; bottom: -4px; translate: -50% 0; width: 150%; height: 70%; z-index: -1; }
+/* B: the fire bubble round each hero, and what each attack will cost its enemy */
+.fw-bubble { position: absolute; left: 50%; bottom: -10px; translate: -50% 0; width: 170%; height: 150%; z-index: -1; }
 .fw-cost { display: inline-flex; align-items: center; gap: 1px; margin-left: 4px; padding: 0 3px; border-left: 2px solid #5a3a2a; color: #ffb27a; }
 .fw-cost .icon { width: 14px; height: 14px; }
 .fw-cost b { color: #ffb27a; }
 
-/* D: embers under the enemy */
-.fw-feet { position: absolute; left: 50%; bottom: -2px; translate: -50% 0; width: 84px; height: 30px; z-index: 0; }
-.unit.enemy .spr-wrap .sprite { position: relative; z-index: 1; }
-.fw-feetn { left: calc(50% + 18px); bottom: -2px; }
+/* Light the fire throws on the ground round it */
+.fw-col::before, .fw-lane:has(.fw-curtain)::before { content: ''; position: absolute; left: -12%; right: -12%; bottom: -10px; height: 140%; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 100%, #ff8a2e55, #d9473b22 45%, transparent 72%); animation: fw-glow 1.6s ease-in-out infinite alternate; }
+.fw-col.fw-hot::before { background: radial-gradient(ellipse at 50% 100%, #ffb24e88, #d9473b44 50%, transparent 75%); }
+@keyframes fw-glow { from { opacity: .75; } to { opacity: 1; } }
 
 /* The attack */
 .unit.enemy.fw-lunge .sprite { animation: fw-lunge .6s ease-in-out; }

@@ -1,5 +1,5 @@
-// Throwaway prototype: five ways to show the Pyre's burn so it reads as "they burn when they come at us", with the
-// same rules as the game (each enemy has its own amount, it hurts only when that enemy attacks, then drops by 1).
+// Throwaway prototype: ways to show the Pyre's burn so it reads as "they burn when they come at us", with the same
+// rules as the game (each enemy has its own amount, it hurts only when that enemy attacks, then drops by 1).
 // Built from the game's sprites and CSS. Not part of the game.
 import { SPR, ICON, PALETTE } from '../src/sprites.js';
 import { CARDS, HERO_BY_ID, ENEMIES, SYMBOLS, parseFace } from '../src/data.js';
@@ -9,11 +9,9 @@ import { mountBackdrop } from '../src/backdrops.js';
 localize();
 
 const VARIANTS = [
-  { id: 'a', name: 'A · Muro por enemigo', term: 'Muro', note: 'Un muro de fuego en el suelo delante de cada enemigo. Más alto cuanto más quema.' },
-  { id: 'b', name: 'B · Muro común', term: 'Muro', note: 'Un solo muro delante de tus héroes, más alto frente a cada enemigo según lo que le quemará.' },
-  { id: 'c', name: 'C · Aura', term: 'Llamas', note: 'Tus héroes arden. Cada ataque enseña lo que le costará al enemigo.' },
-  { id: 'd', name: 'D · Suelo en llamas', term: 'Llamas', note: 'El enemigo está sobre brasas: prenden cuando se lanza a atacar.' },
-  { id: 'e', name: 'E · Solo animación', term: 'Quema', note: 'Igual que hoy, pero al atacar se ve cómo cruza una cortina de fuego.' },
+  { id: 'a', name: 'A · Muro por enemigo', term: 'Muro', note: 'Un muro de fuego delante de cada enemigo, más alto cuanto más quema. Solo lo cruza quien ataca.' },
+  { id: 'c', name: 'B · Pompa de fuego', term: 'Llamas', note: 'Una pompa de fuego envuelve a tus héroes. Cada ataque enseña lo que le costará al enemigo.' },
+  { id: 'e', name: 'C · Cortina al atacar', term: 'Quema', note: 'El número sigue en el enemigo. Al atacar se alza una cortina de fuego que tiene que cruzar.' },
 ];
 
 const Q = new URLSearchParams(location.search);
@@ -25,11 +23,12 @@ const S = {
   flare: -1,
   curtain: false,
   busy: false,
+  hot: [],
 };
 
 // ---------- pixel art ----------
 
-const PAL = PALETTE;
+const PAL = { ...PALETTE, W: '#fff6d8', z: '#3a1016', q: '#5c1a1e' };
 const img = (src, cls) => `<img class="${cls}" src="${src}" alt="">`;
 const icon = (n, cls = 'icon') => (n ? img(ICON[n], cls) : '');
 const head = id => img(SPR[HERO_BY_ID[id].sprite], 'mini-hero');
@@ -82,11 +81,10 @@ function chipsHtml(e, v) {
 
 function enemyHtml(e, i, v) {
   const def = ENEMIES[e.id];
-  const feet = v === 'd' && e.burn ? `<canvas class="fw-flame fw-feet" data-e="${i}"></canvas><span class="fw-badge fw-feetn ${attacks(e) ? '' : 'fw-idle'}">${icon('fire')}<b>${e.burn}</b></span>` : '';
   return `<div class="unit enemy ${S.lunge === i ? 'fw-lunge' : ''}" data-i="${i}">
     <div class="ilbl">${move(e.move)}</div>
     ${intentHtml(e, v)}
-    <div class="spr-wrap">${feet}<img class="sprite" src="${SPR[def.sprite]}" alt="">${chipsHtml(e, v)}</div>
+    <div class="spr-wrap"><img class="sprite" src="${SPR[def.sprite]}" alt="">${chipsHtml(e, v)}</div>
     <div class="name">${def.name}</div>
     <div class="hpline"><div class="hpstack"><div class="hp"><i style="width:${pct(e.hp, e.max)}"></i><span>${e.hp}/${e.max}</span></div></div></div>
   </div>`;
@@ -97,7 +95,7 @@ function enemyHtml(e, i, v) {
 function heroHtml(sc, h, v) {
   const def = HERO_BY_ID[h.id];
   const lost = hitsOn(sc, h).reduce((s, e) => s + e.dmg, 0);
-  const aura = v === 'c' ? '<canvas class="fw-flame fw-aura"></canvas>' : '';
+  const aura = v === 'c' ? '<canvas class="fw-flame fw-bubble"></canvas>' : '';
   return `<div class="unit hero" data-h="${h.id}" style="--hc:${def.color}">
     ${lost ? `<div class="threat">${icon('claw')}<b>-${lost}</b></div>` : ''}
     <span class="ah-feet">${aura}<img class="sprite" src="${SPR[def.sprite]}" alt=""></span>
@@ -111,7 +109,6 @@ function heroHtml(sc, h, v) {
 // The strip between the two rows, where A, B and E draw their fire. Its canvases are placed after render().
 function laneHtml(sc, v) {
   if (v === 'a') return `<div class="fw-lane">${sc.enemies.map((e, i) => (e.burn ? `<div class="fw-col" data-e="${i}"><canvas class="fw-flame fw-wall" data-e="${i}"></canvas><span class="fw-badge ${attacks(e) ? '' : 'fw-idle'}">${icon('fire')}<b>${e.burn}</b></span></div>` : '')).join('')}</div>`;
-  if (v === 'b') return `<div class="fw-lane"><canvas class="fw-flame fw-common"></canvas>${sc.enemies.map((e, i) => (e.burn ? `<span class="fw-badge fw-at ${attacks(e) ? '' : 'fw-idle'}" data-e="${i}">${icon('fire')}<b>${e.burn}</b></span>` : '')).join('')}</div>`;
   if (v === 'e') return `<div class="fw-lane">${S.curtain ? '<canvas class="fw-flame fw-curtain"></canvas>' : ''}</div>`;
   return '';
 }
@@ -169,76 +166,134 @@ function fightHtml(sc, v) {
 }
 
 // ---------- fire ----------
+// Hand-tuned pixel fire: tongues that taper and sway, a white-hot core at the root, a bed of coals, sparks that rise
+// and cool, and an outline in dark ember instead of black so the fire glows against the cave.
 
 let tick = 0;
+const sparks = new WeakMap();
 
-function px(ctx, x, y, c) {
-  ctx.fillStyle = PAL[c];
-  ctx.fillRect(x, y, 1, 1);
+// Heat (0 cold … 1.2 white) to a colour. Back tongues run a step cooler so the wall has depth.
+function heatColour(h) {
+  return h > 1.08 ? 'W' : h > 0.86 ? 'y' : h > 0.62 ? 'o' : h > 0.38 ? 'R' : 'r';
 }
 
-// Draws filled pixels with the dark outline round them, like the game's sprites.
-function paint(ctx, cells) {
-  const on = new Set(cells.map(([x, y]) => `${x},${y}`));
-  cells.forEach(([x, y]) => [[1, 0], [-1, 0], [0, -1]].forEach(([dx, dy]) => {
-    if (!on.has(`${x + dx},${y + dy}`)) px(ctx, x + dx, y + dy, 'k');
-  }));
-  cells.forEach(([x, y, c]) => px(ctx, x, y, c));
-}
-
-// Flames along the bottom of a canvas. heightAt(x) gives each column's height in pixels before flicker.
-function flames(cv, heightAt, seed = 0) {
-  const W = Math.max(4, Math.round(cv.clientWidth / 3)), H = Math.max(4, Math.round(cv.clientHeight / 3));
-  if (cv.width !== W || cv.height !== H) Object.assign(cv, { width: W, height: H });
-  const ctx = cv.getContext('2d');
-  ctx.clearRect(0, 0, W, H);
-  const cells = [];
-  for (let x = 1; x < W - 1; x++) {
-    const base = heightAt(x, W, H);
-    if (base <= 0) continue;
-    const n1 = (Math.sin(x * 1.3 + tick * 0.9 + seed) + 1) / 2, n2 = (Math.sin(x * 0.45 - tick * 0.55 + seed * 2) + 1) / 2;
-    const edge = Math.min(1, (x + 1) / 3, (W - x) / 3);
-    const h = Math.min(H - 1, Math.round(base * (0.5 + 0.32 * n1 + 0.18 * n2) * edge));
-    for (let y = 0; y < h; y++) {
-      const f = y / h;
-      cells.push([x, H - 1 - y, f < 0.3 ? 'y' : f < 0.6 ? 'o' : f < 0.88 ? 'R' : 'r']);
+function tongue(cells, cx, H, h, w, phase, cool) {
+  const sway = t => (Math.sin(tick * 0.45 + phase) * 2.2 + Math.sin(tick * 0.9 + phase * 1.7) * 0.8) * t * t;
+  for (let y = 0; y < h; y++) {
+    const t = y / h;
+    const half = w * (1 - t) ** 0.8;
+    const c0 = cx + sway(t);
+    for (let x = Math.round(c0 - half); x <= Math.round(c0 + half); x++) {
+      const d = half > 0.5 ? Math.min(1, Math.abs(x - c0) / half) : 0;
+      cells.set(`${x},${H - 1 - y}`, heatColour((1 - d) * 0.7 + (1 - t) * 0.6 - cool));
     }
-    if ((x * 7 + tick) % 11 === 0 && h + 2 < H) cells.push([x, H - 2 - h - ((tick + x) % 3), 'o']);
   }
-  paint(ctx, cells);
 }
 
-// How tall the fire stands for an amount of burn, as a share of the canvas.
-const tall = (n, H, flare) => (n ? H * Math.min(1, 0.32 + n * 0.12) * (flare ? 1.35 : 1) : 0);
+// A wall of tongues across a canvas: `level` (0..1+) sets how tall it stands. Returns the cells drawn.
+function wallCells(W, H, level, seed) {
+  const out = [new Map(), new Map(), new Map()];
+  const top = Math.max(3, Math.min(H - 2, Math.round((H - 2) * level)));
+  const rand = k => { const r = Math.sin(seed * 12.9 + k * 78.2) * 43758.5; return r - Math.floor(r); };
+  // Shorter at the ends so the wall reads as one fire with its own shape, not a band.
+  const shape = x => 0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, Math.max(0, x / (W - 1))));
+  const layers = [[6, 0, 3.2, 0.82, 0.18, 0.3], [6, 3, 2.8, 0.6, 0.3, 0.05], [8, 5, 2, 0.36, 0.14, -0.05]];
+  layers.forEach(([step, off, w, hi, spread, cool], L) => {
+    for (let x = off + 1, k = 0; x < W - 1; x += step, k++) {
+      const h = Math.round(top * shape(x) * (hi + spread * rand(k + L * 31)));
+      tongue(out[L], x, H, h, w, seed + k * 1.9 + L * 0.7, cool);
+    }
+  });
+  const bed = out[2];
+  for (let x = 1; x < W - 1; x++) {
+    bed.set(`${x},${H - 1}`, Math.sin(tick * 1.7 + x * 2.3 + seed) > 0.2 ? 'y' : 'o');
+    if (!bed.has(`${x},${H - 2}`)) bed.set(`${x},${H - 2}`, 'o');
+  }
+  return out;
+}
+
+// Sparks: born in the fire, drift up and sideways, cool from yellow to dark red, then go out.
+function stepSparks(cv, W, H, rate, top) {
+  let list = sparks.get(cv);
+  if (!list) { list = []; sparks.set(cv, list); }
+  if (Math.random() < rate) list.push({ x: 1 + Math.random() * (W - 2), y: H - 2 - Math.random() * top * 0.6, vx: (Math.random() - 0.5) * 0.5, life: 1 });
+  list.forEach(p => { p.y -= 0.9; p.x += p.vx + Math.sin(tick * 0.6 + p.y) * 0.2; p.life -= 0.07; });
+  const live = list.filter(p => p.life > 0 && p.y > 0);
+  sparks.set(cv, live);
+  return live.map(p => [Math.round(p.x), Math.round(p.y), p.life > 0.66 ? 'y' : p.life > 0.33 ? 'o' : 'r']);
+}
+
+// Each layer gets its own dark-ember outline, drawn over the layers behind it, so every tongue keeps its silhouette.
+function blit(cv, layers, extra = []) {
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const put = (x, y, c) => { ctx.fillStyle = PAL[c]; ctx.fillRect(x, y, 1, 1); };
+  (Array.isArray(layers) ? layers : [layers]).forEach(cells => {
+    cells.forEach((c, k) => {
+      const [x, y] = k.split(',').map(Number);
+      [[1, 0], [-1, 0], [0, -1]].forEach(([dx, dy]) => { if (!cells.has(`${x + dx},${y + dy}`)) put(x + dx, y + dy, 'z'); });
+    });
+    cells.forEach((c, k) => { const [x, y] = k.split(',').map(Number); put(x, y, c); });
+  });
+  extra.forEach(([x, y, c]) => put(x, y, c));
+}
+
+function fit(cv, px = 3) {
+  const W = Math.max(6, Math.round(cv.clientWidth / px)), H = Math.max(6, Math.round(cv.clientHeight / px));
+  if (cv.width !== W || cv.height !== H) Object.assign(cv, { width: W, height: H });
+  return [W, H];
+}
+
+// How tall a wall stands for an amount of burn.
+const levelFor = (n, flare) => (n ? Math.min(1, 0.38 + n * 0.11) * (flare ? 1.3 : 1) : 0);
+
+// The fire bubble round a hero: a faint orange shell, its rim licked by small flames that climb towards the top.
+function bubbleCells(W, H, seed, hot) {
+  const cells = new Map();
+  const cx = (W - 1) / 2, cy = H * 0.58, rx = W / 2 - 2, ry = H * 0.4;
+  for (let a = 0; a < 360; a += 3) {
+    const rad = (a * Math.PI) / 180;
+    const x = Math.round(cx + rx * Math.cos(rad)), y = Math.round(cy + ry * Math.sin(rad));
+    const up = Math.max(0, -Math.sin(rad));
+    const lick = Math.max(0, Math.sin(tick * 0.9 + a * 0.21 + seed)) * (1 + up * 2.5) * (hot ? 2.2 : 1);
+    cells.set(`${x},${y}`, Math.sin(tick * 1.3 + a * 0.5) > 0.3 ? 'y' : 'o');
+    for (let k = 1; k <= Math.round(lick); k++) {
+      const c = k === 1 ? 'o' : k === 2 ? 'R' : 'r';
+      const key = `${x},${y - k}`;
+      if (!cells.has(key)) cells.set(key, c);
+    }
+  }
+  return cells;
+}
 
 function drawFire() {
   const sc = S.sc;
-  document.querySelectorAll('canvas.fw-wall, canvas.fw-feet').forEach(cv => {
+  document.querySelectorAll('canvas.fw-wall').forEach(cv => {
     const i = +cv.dataset.e, e = sc.enemies[i];
-    flames(cv, (x, W, H) => tall(e.burn, H, S.flare === i), i * 5);
+    const [W, H] = fit(cv, 2);
+    const lv = levelFor(e.burn, S.flare === i);
+    blit(cv, wallCells(W, H, lv, i * 3.7 + 1), stepSparks(cv, W, H, S.flare === i ? 0.95 : 0.35, H * lv));
+    cv.parentElement.classList.toggle('fw-hot', S.flare === i);
   });
-  const common = document.querySelector('canvas.fw-common');
-  if (common) {
-    const box = common.getBoundingClientRect();
-    const cols = [...document.querySelectorAll('.row.enemies .unit')].map(u => {
-      const r = u.getBoundingClientRect();
-      return (r.left + r.width / 2 - box.left) / 3;
-    });
-    flames(common, (x, W, H) => {
-      let h = H * 0.3;
-      sc.enemies.forEach((e, i) => {
-        const bump = tall(e.burn, H, S.flare === i) * Math.exp(-(((x - cols[i]) / (W * 0.11)) ** 2));
-        h = Math.max(h, bump);
-      });
-      return h;
-    });
-  }
-  document.querySelectorAll('canvas.fw-aura').forEach((cv, i) => flames(cv, (x, W, H) => {
-    const u = Math.abs(x - W / 2) / (W / 2);
-    return H * (0.45 + 0.4 * u);
-  }, i * 3));
+  document.querySelectorAll('canvas.fw-bubble').forEach((cv, i) => {
+    const [W, H] = fit(cv);
+    const ctx = cv.getContext('2d');
+    const hot = S.hot.includes(cv.closest('.unit.hero').dataset.h);
+    blit(cv, bubbleCells(W, H, i * 2.1, hot), hot ? stepSparks(cv, W, H, 0.9, H * 0.5) : []);
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.fillStyle = hot ? 'rgba(255, 170, 70, 0.34)' : 'rgba(224, 122, 46, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse((W - 1) / 2, H * 0.58, W / 2 - 2, H * 0.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
   const curtain = document.querySelector('canvas.fw-curtain');
-  if (curtain) flames(curtain, (x, W, H) => H * 0.9);
+  if (curtain) {
+    const [W, H] = fit(curtain, 2);
+    const grow = Math.min(1, (Date.now() - S.curtainAt) / 260);
+    blit(curtain, wallCells(W, H, 0.95 * grow, 5), stepSparks(curtain, W, H, 0.9, H));
+  }
 }
 
 // Lines the lane up with the gap between the enemies and the heroes, and each column with its enemy.
@@ -249,7 +304,7 @@ function placeLane() {
   const en = document.querySelector('.row.enemies').getBoundingClientRect();
   const below = Math.min(...[...document.querySelectorAll('.row.heroes .threat, .row.heroes .sprite')].map(x => x.getBoundingClientRect().top));
   const top = en.bottom - field.top + 2;
-  Object.assign(lane.style, { top: `${top}px`, height: `${Math.min(36, below - field.top - top - 4)}px` });
+  Object.assign(lane.style, { top: `${top}px`, height: `${Math.min(44, below - field.top - top - 4)}px` });
   document.querySelectorAll('.fw-col, .fw-at').forEach(c => {
     const r = document.querySelector(`.row.enemies .unit[data-i="${c.dataset.e}"]`).getBoundingClientRect();
     if (c.classList.contains('fw-col')) Object.assign(c.style, { left: `${r.left - field.left + r.width * 0.12}px`, width: `${r.width * 0.76}px` });
@@ -277,13 +332,14 @@ async function playAttack() {
   S.busy = true;
   const sc = S.sc;
   const v = VARIANTS[S.v].id;
-  if (v === 'e') { S.curtain = true; draw(); await sleep(350); }
+  if (v === 'e') { S.curtain = true; S.curtainAt = Date.now(); draw(); await sleep(400); }
   for (const [i, e] of sc.enemies.entries()) {
     if (!attacks(e)) continue;
     S.lunge = i;
     draw();
     await sleep(260);
     S.flare = i;
+    S.hot = sc.heroes.filter(h => e.target === 'all' || e.target === h.id).map(h => h.id);
     const burnt = e.burn;
     e.hp = Math.max(0, e.hp - burnt);
     pop(document.querySelector(`.row.enemies .unit[data-i="${i}"] .sprite`), `-${burnt} ${icon('fire')}`, 'fw-burn');
@@ -300,6 +356,7 @@ async function playAttack() {
     draw();
     await sleep(420);
     S.flare = -1;
+    S.hot = [];
     draw();
     await sleep(300);
   }
@@ -335,7 +392,7 @@ function render() {
   top.querySelector('.ah-tabs .on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   requestAnimationFrame(() => { mountBackdrop('ribcage', 'fight'); placeLane(); drawFire(); });
   clearInterval(timer);
-  timer = setInterval(() => { tick++; drawFire(); }, 140);
+  timer = setInterval(() => { tick++; drawFire(); }, 90);
 }
 
 top.addEventListener('click', e => {
