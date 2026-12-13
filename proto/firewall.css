@@ -1,0 +1,40 @@
+/* Prototype only: the Pyre's fire shown as something the enemies walk into. */
+.fw-play { color: #ffd2b0; border-color: var(--ember); background: #2a1608; font-size: 18px; }
+
+.fw canvas.fw-flame { display: block; image-rendering: pixelated; pointer-events: none; }
+
+/* A and B: the strip between the enemies and the heroes */
+.fw-lane { position: absolute; left: 0; right: 0; z-index: 2; pointer-events: none; }
+.fw-col { position: absolute; top: 0; bottom: 0; }
+.fw-col canvas, .fw-lane canvas.fw-common, .fw-lane canvas.fw-curtain { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; }
+.fw-lane canvas.fw-common { left: 4px; right: 4px; width: calc(100% - 8px); }
+.fw-badge { position: absolute; z-index: 1; display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 4px 0 3px; font-size: 19px; line-height: 18px;
+  color: #ffd2b0; background: #0b0810e8; border: 2px solid var(--ember); border-radius: 5px; box-shadow: 0 2px 0 #000; white-space: nowrap; }
+.fw-badge .icon { width: 13px; height: 13px; }
+.fw-col .fw-badge { right: -6px; top: 0; }
+.fw-at { top: 0; translate: -50% 0; }
+.fw-idle { opacity: .55; filter: saturate(.6); }
+
+/* C: heroes wreathed in fire, and what each attack will cost its enemy */
+.fw-aura { position: absolute; left: 50%; bottom: -4px; translate: -50% 0; width: 150%; height: 70%; z-index: -1; }
+.fw-cost { display: inline-flex; align-items: center; gap: 1px; margin-left: 4px; padding: 0 3px; border-left: 2px solid #5a3a2a; color: #ffb27a; }
+.fw-cost .icon { width: 14px; height: 14px; }
+.fw-cost b { color: #ffb27a; }
+
+/* D: embers under the enemy */
+.fw-feet { position: absolute; left: 50%; bottom: -2px; translate: -50% 0; width: 84px; height: 30px; z-index: 0; }
+.unit.enemy .spr-wrap .sprite { position: relative; z-index: 1; }
+.fw-feetn { left: calc(50% + 18px); bottom: -2px; }
+
+/* The attack */
+.unit.enemy.fw-lunge .sprite { animation: fw-lunge .6s ease-in-out; }
+@keyframes fw-lunge { 0% { translate: 0 0; } 50% { translate: 0 66px; } 100% { translate: 0 0; } }
+#fw-fx { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+.fw-pop { position: absolute; translate: -50% -50%; display: inline-flex; align-items: center; gap: 3px; font-size: 30px; line-height: 28px; text-shadow: 2px 2px 0 #000;
+  animation: fw-pop 1.1s ease-out forwards; white-space: nowrap; }
+.fw-pop .icon { width: 20px; height: 20px; }
+.fw-pop.fw-burn { color: #ffb27a; }
+.fw-pop.fw-hit { color: #ff8a7a; }
+@keyframes fw-pop { 0% { opacity: 0; scale: .6; } 15% { opacity: 1; scale: 1.15; } 30% { scale: 1; } 100% { opacity: 0; translate: -50% -110%; } }
+.field .row.enemies:has(.fw-lunge) { z-index: 3; }
+.unit.enemy.fw-lunge .sprite { z-index: 5; }
