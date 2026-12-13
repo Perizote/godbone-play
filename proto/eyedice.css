@@ -1,0 +1,25 @@
+/* Prototype only: how an Eye die can show "3 in cards, its real number in the omen". */
+.ey .hand .card { cursor: pointer; }
+.ey .card.ey-played { opacity: .45; filter: saturate(.5); }
+.ey .card.ey-fit { outline: 3px solid var(--gold); outline-offset: -3px; }
+.ey .die { cursor: pointer; }
+.ey .die.selected { translate: 0 -6px; box-shadow: 0 0 0 3px var(--gold), 0 8px 0 #000; }
+.ey .die.used { opacity: .35; }
+.ey-rule { position: absolute; left: 50%; top: 6px; translate: -50% 0; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 2px 10px; font-size: 18px; line-height: 20px;
+  color: #f3e4b0; background: #0b0810e0; border: 2px solid #8a6a2a; border-radius: 6px; white-space: nowrap; }
+.ey-rule b { color: var(--gold); }
+
+/* A: a small gold eye-seal in the corner with what the die is worth in cards */
+.ey-seal { position: absolute; top: -7px; right: -7px; z-index: 2; min-width: 20px; height: 20px; padding: 0 3px; display: flex; align-items: center; justify-content: center;
+  font-size: 18px; line-height: 18px; color: #2a1a08; background: radial-gradient(circle at 40% 35%, #ffe8a0, #f2c14e 55%, #b8862a); border: 2px solid #1a1420; border-radius: 10px;
+  box-shadow: 0 2px 0 #000, 0 0 6px #f2c14e88; }
+
+/* B: nothing until you pick the die up */
+.ey-pop { position: absolute; top: -20px; left: 50%; translate: -50% 0; z-index: 2; padding: 0 4px; font-size: 20px; line-height: 18px; color: #2a1a08; white-space: nowrap;
+  background: var(--gold); border: 2px solid #1a1420; border-radius: 5px; box-shadow: 0 2px 0 #000; animation: ey-pop .25s ease-out; }
+@keyframes ey-pop { from { scale: .5; opacity: 0; } to { scale: 1; opacity: 1; } }
+
+/* C: the card value big, the real number small in the omen's purple */
+.die .dv.ey-big { color: #7a5410; }
+.ey-real { position: absolute; left: 3px; bottom: 1px; font-size: 15px; line-height: 14px; color: #6a4c93; }
+.ey .play { padding-bottom: 52px; }
