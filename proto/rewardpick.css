@@ -1,0 +1,50 @@
+body { overflow: auto; }
+#app { display: flex; flex-direction: column; min-height: 100dvh; }
+.rp-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 6px 8px; flex-shrink: 0; scrollbar-width: none; background: #0b0810; }
+.rp-tabs::-webkit-scrollbar { display: none; }
+.rp-tabs button { flex: 0 0 auto; font: inherit; font-size: 17px; color: #b8aac9; background: #1d1726; border: 1px solid #3a2c4d; border-radius: 6px; padding: 2px 9px; }
+.rp-tabs button.on { color: #1a1420; background: #efe6d2; border-color: #efe6d2; }
+.rp-note { margin: 4px 12px 0; font-size: 15px; color: #8d809c; text-align: center; flex-shrink: 0; }
+.screen.rp { position: relative; inset: auto; flex: 1; overflow: visible; padding-bottom: 60px; }
+.rp-flash { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; background: #efe6d2; color: #1a1420; padding: 6px 14px; border-radius: 8px; font-size: 19px; z-index: 50; }
+
+/* Heal / Evolve as cards */
+.opt-card { display: flex !important; flex-direction: column; align-items: center; justify-content: space-between; }
+.opt-card .opt-art { flex: 1; display: grid; place-items: center; }
+.opt-card .opt-art .icon { width: 46px; height: 46px; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--hc) 55%, #0000)); }
+.opt-card .ct { color: #cfc3dc; font-size: 15px; line-height: 15px; padding: 0 6px 10px; text-align: center; }
+.rp-a .rewards { flex-wrap: wrap; justify-content: center; row-gap: 8px; }
+
+/* B: «o bien» divider */
+.rp-b .or { display: flex; align-items: center; gap: 10px; width: 86%; margin: 4px 0; color: var(--gold); font-size: 18px; }
+.rp-b .or::before, .rp-b .or::after { content: ''; flex: 1; height: 2px; background: linear-gradient(90deg, #0000, #f2c14e88, #0000); }
+
+/* C: pick then take */
+.rp-c.has-pick [data-id]:not(.picked):not(.btn.small) { opacity: .35; filter: saturate(.4); transition: opacity .2s; }
+.rp-c .picked { outline: 3px solid #efe6d2; outline-offset: 2px; box-shadow: 0 0 18px 4px #efe6d266; }
+.rp-c .take { margin: 8px 0 2px; min-width: 220px; }
+
+/* D: one list */
+.opt-list { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 0 10px; }
+.opt-row { display: grid; grid-template-columns: 18px 64px 1fr; align-items: center; gap: 8px; text-align: left; font: inherit; color: var(--bone); padding: 6px 10px;
+  background: radial-gradient(ellipse at 30% 40%, #2a1d3e, #150f20); border: 1px solid #4a3866; border-left: 4px solid var(--hc); border-radius: 8px; box-shadow: 0 3px 0 #000; }
+.opt-row .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #8d809c; }
+.opt-row.picked .dot { background: #efe6d2; border-color: #efe6d2; box-shadow: 0 0 8px #efe6d2; }
+.opt-row.picked { border-color: #efe6d2; }
+.opt-row .art { display: flex; justify-content: center; gap: 3px; }
+.opt-row .art .slot { width: 28px; height: 28px; flex: 0 0 28px; }
+.opt-row .art .slot img, .opt-row .art .slot .icon { width: 18px; height: 18px; }
+.opt-row small * { display: inline !important; font-size: inherit !important; }
+.rp-d.screen { justify-content: flex-start; }
+.opt-row .art .icon { width: 30px; height: 30px; }
+.opt-row b { display: block; font-size: 20px; font-weight: normal; }
+.opt-row small { display: block; font-size: 15px; line-height: 15px; color: #cfc3dc; }
+
+/* E: one row of five */
+.rewards.one-row { flex-wrap: nowrap; gap: 4px; padding: 0 4px; }
+.rewards.one-row .card { flex: 1 1 0; min-width: 0; width: auto; height: 150px; }
+.rewards.one-row .card .cn { font-size: 13px; line-height: 13px; white-space: normal; -webkit-hyphens: auto; hyphens: auto; overflow-wrap: normal; padding: 0 2px; }
+.rewards.one-row .card .ct { font-size: 12px; line-height: 12px; }
+.rewards.one-row .card .slot { width: 24px; height: 24px; }
+.rewards.one-row .opt-card .opt-art .icon { width: 32px; height: 32px; }
+.opt-row .key { color: var(--kc); text-shadow: .6px 0 0 var(--kc), 1px 1px 0 #000; }
