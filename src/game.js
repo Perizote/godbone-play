@@ -5,7 +5,7 @@ import {
 } from './data.js';
 import { localize, MOVES } from './es.js';
 
-const VERSION = 'v4.74';
+const VERSION = 'v4.77';
 const SAVE_KEY = 'godbone.run.v3b';
 const PROFILE_KEY = 'godbone.profile.v1';
 const ROOMS_PER_REGION = 3;
@@ -954,10 +954,13 @@ function valueOf(d) {
   return (baseValue(d) + (d.face.k === 'h' ? 2 : 0)) * (d.gold ? 3 : 1);
 }
 
-const blessable = d => !d.used && d.placed == null && d.stolen == null && !d.rolling && d.face.t !== 'blank' && !d.gold;
+const freeDie = d => !d.used && d.placed == null && d.stolen == null && !d.rolling && d.face.t !== 'blank' && !d.gold;
+const usefulDie = d => F().hand.some(c => fits(c, d)) || F().enemies.some(e => canOffer(e, d));
+// Only dice a card in hand can take get the golden die, unless none can.
+const blessable = d => freeDie(d) && (usefulDie(d) || !F().dice.some(x => freeDie(x) && usefulDie(x)));
 
 // The omen's golden die: it flies from the prize onto the die the player taps, which turns gold, triples and stays out of rerolls.
-async function blessDie(i) {
+async function blessDie(i, dropped = false) {
   const f = F();
   const d = f.dice[i];
   if (!f.bless || !blessable(d)) return;
@@ -965,7 +968,7 @@ async function blessDie(i) {
   S.busy = true;
   const from = document.querySelector('.omen .og-prize .golddie')?.getBoundingClientRect();
   const to = document.querySelector(`[data-die="${i}"]`)?.getBoundingClientRect();
-  if (from && to) {
+  if (from && to && !dropped) {
     const g = document.createElement('div');
     g.className = 'golddie flying';
     g.textContent = '×3';
@@ -1033,7 +1036,11 @@ function tapDie(i) {
     S.note = L(`That die doesn't fit ${CARDS[card.id].name}.`, `Ese dado no encaja en ${CARDS[card.id].name}.`);
     return render();
   }
-  if (f.bless && !d.gold) return blessDie(i);
+  if (f.bless && !d.gold) {
+    if (blessable(d)) return blessDie(i);
+    S.note = L('That die fits no card in your hand.', 'Ese dado no encaja en ninguna de tus cartas.');
+    return render();
+  }
   if (f.offerTo != null) {
     if (canOffer(f.enemies[f.offerTo], d)) return offer(i, f.offerTo);
     S.note = L('That die doesn\'t fit the offering.', 'Ese dado no encaja en la ofrenda.');
@@ -1487,6 +1494,7 @@ const api = {
     feedPool(e, 'chill', [[srcKey(api.src), amount]]);
     e.chill += amount;
     fxq(`#e${e.uid}`, `+${amount} ${icon('snow')}`, 'blk');
+    if (['attack', 'drain'].includes(intentOf(e).kind)) fxq(`#e${e.uid} .intent`, `-${amount}`, 'frost');
   },
   freeze(e) {
     if (!alive(e)) return;
@@ -2031,8 +2039,9 @@ function intentHtml(e) {
   if (it.kind === 'attack' || it.kind === 'drain') {
     const dmg = e.offered ? Math.ceil(attackDamage(e, it) / 2) : attackDamage(e, it);
     const cls = e.chill || e.offered ? 'chilled' : '';
+    const was = attackDamage(e, it, 0);
     const slot = offerOpen(e) ? `<span class="offer-slot">${OFFER_NEED - e.paid}+</span>` : e.offered ? '<span class="offer-slot done">✓</span>' : '';
-    return `${icon(it.kind === 'drain' ? 'fang' : 'claw')}<b class="${cls}">${dmg}</b>${it.hits > 1 ? `<small>×${it.hits}</small>` : ''}${target}${slot}`;
+    return `${icon(it.kind === 'drain' ? 'fang' : 'claw')}${was > dmg ? `<s class="was">${was}</s>` : ''}<b class="${cls}">${dmg}</b>${e.chill && !e.offered ? icon('snow') : ''}${it.hits > 1 ? `<small>×${it.hits}</small>` : ''}${target}${slot}`;
   }
   if (it.kind === 'block') return `${icon('shield')}<b>${it.amount}</b>`;
   if (it.kind === 'blockAll') return `${icon('shield')}<b>${it.amount}</b><small>${L('all', 'todos')}</small>`;
@@ -2293,7 +2302,7 @@ function hint() {
     return f.targetKind === 'ally' ? L('Tap a hero to shield. Tap the card to cancel.', 'Toca un héroe para protegerlo (carta: cancelar).')
       : L('Tap an enemy. Tap the card again to cancel.', 'Toca un enemigo (otra vez la carta: cancelar).');
   }
-  if (f.bless && f.cardSel == null) return L('Golden die: tap one of your dice to triple it.', 'Dado dorado: toca uno de tus dados para triplicarlo.');
+  if (f.bless && f.cardSel == null) return L('Drag the golden die onto a lit die.', 'Arrastra el dado dorado a un dado iluminado.');
   if (f.cardSel != null) return L('Tap a lit die to put it on the card.', 'Toca un dado iluminado para ponerlo en la carta.');
   if (f.offerTo != null) return L('Tap dice adding up to 4 (tap the enemy to cancel).', 'Toca dados que sumen 4 (enemigo: cancelar).');
   if (f.turn > 0 && nothingToPlay()) return canReroll() ? L('No die fits your cards. Reroll, or end your turn.', 'Ningún dado encaja. Relanza o termina tu turno.')
@@ -2625,12 +2634,12 @@ function ossuaryScreen() {
     <h3 class="h3">${L('Hero mastery', 'Maestría de héroes')}</h3>
     <p class="sub">${L('Each run with a hero counts. More for regions cleared and wins.', 'Cada partida con un héroe cuenta. Más por regiones superadas y victorias.')}</p>
     <div class="masteries">${mastery}</div>
-    <h3 class="h3">${L('Testing', 'Pruebas')}</h3>
+    ${P.tester ? `<h3 class="h3">${L('Testing', 'Pruebas')}</h3>
     <div class="row-btns">
       <button class="btn small" data-a="refund" ${P.unlocked.length ? '' : 'disabled'}>${L('Refund unlocks', 'Devolver compras')}</button>
       <button class="btn small" data-a="wipe">${wipeArmed ? L('Tap again to erase', 'Toca otra vez para borrar') : L('Start fresh', 'Empezar de cero')}</button>
     </div>
-    <p class="sub">${L('Start fresh erases marrow, unlocks and mastery. Run history and logs stay.', 'Empezar de cero borra la médula, las compras y la maestría. El historial y los registros se quedan.')}</p>
+    <p class="sub">${L('Start fresh erases marrow, unlocks and mastery. Run history and logs stay.', 'Empezar de cero borra la médula, las compras y la maestría. El historial y los registros se quedan.')}</p>` : ''}
     <button class="btn" data-a="title">${L('Back', 'Volver')}</button>
   </div>`;
 }
@@ -2643,8 +2652,7 @@ function runsScreen() {
   return `<div class="screen">
     <h2>${L('Runs', 'Partidas')}</h2>
     <div class="runs">${rows || `<p class="sub">${L('No runs yet.', 'Aún no hay partidas.')}</p>`}</div>
-    <p class="sub">${L('Every run keeps a detailed log on this phone. When the game is served from the Mac, logs are also saved there automatically.', 'Cada partida guarda un registro detallado en este móvil. Cuando el juego se sirve desde el Mac, los registros también se guardan allí solos.')}</p>
-    <button class="btn" data-a="export" ${P.logs.length ? '' : 'disabled'}>${L('Export logs', 'Exportar registros')}</button>
+    ${P.tester ? `<button class="btn" data-a="export" ${P.logs.length ? '' : 'disabled'}>${L('Export logs', 'Exportar registros')}</button>` : ''}
     <button class="btn" data-a="title">${L('Back', 'Volver')}</button>
   </div>`;
 }
@@ -2831,12 +2839,18 @@ function firstPair() {
 }
 
 // A usable die worth keeping for the omen, or else the first usable one.
-function keepDie() {
+function keepDice() {
   const f = F();
   const keep = f.omen && !f.omen.done ? omenKeep(f.omen, f.dice.map(d => omenFace(d.face, f.region))) : [];
-  const i = f.dice.findIndex((d, k) => usable(d) && keep[k]);
-  return i >= 0 ? i : f.dice.findIndex(usable);
+  return f.dice.map((d, k) => k).filter(k => usable(f.dice[k]) && keep[k]);
 }
+
+function keepDie() {
+  const unheld = keepDice().find(k => !F().dice[k].held);
+  return unheld ?? keepDice()[0] ?? F().dice.findIndex(usable);
+}
+
+const omenOpen = () => firstTurn() && F().omen && !F().omen.done && F().rerolls > 0;
 
 const GUIDE = [
   { id: 'doors', above: true, padB: 46, when: () => S.phase === 'path' && !fixedDoors(), at: () => $('.doors'),
@@ -2858,9 +2872,16 @@ const GUIDE = [
   { id: 'play', free: true, top: true, when: () => firstTurn() && (playCount > 0 || (guidePair = firstPair())), until: () => seenAt.play != null && playCount > seenAt.play,
     at: () => $('.tray'), demo: () => guidePair && [{ el: `[data-die="${guidePair.di}"]`, press: true, carry: true }, { el: `[data-a=card][data-i="${guidePair.ci}"]`, drop: true }],
     say: () => L('Drag a die onto a card with its symbol.', 'Arrastra un dado a una carta con su símbolo.') },
-  { id: 'omen', free: true, top: true, when: () => firstTurn() && F().omen && !F().omen.done && F().rerolls > 0, until: () => seenAt.omen != null && rollCount > seenAt.omen,
-    at: () => $('.omen'), demo: () => [{ el: `[data-die="${keepDie()}"]`, press: true }, { el: '[data-a=reroll]', press: true }],
-    say: () => L('OMEN: roll these dice to win the prize on its right. Tap dice to keep them, then Reroll.', 'PRESAGIO: saca estos dados y gana el premio de su derecha. Toca dados para guardarlos y relanza.') },
+  // The omen is taught in two acts, each waiting for its own gesture: keep the dice that already fit, then reroll the rest.
+  { id: 'omen', top: true, allow: '.tray', when: () => omenOpen() && keepDice().length > 0, until: () => rollCount > (seenAt.omen ?? rollCount) || (keepDice().length > 0 && keepDice().every(k => F().dice[k].held)),
+    at: () => $('.omen'), demo: () => [{ el: `[data-die="${keepDie()}"]`, press: true }],
+    say: () => L('OMEN: get these dice to win the prize on its right. Tap the dice that already fit to keep them.', 'PRESAGIO: consigue estos dados y gana el premio de su derecha. Toca los dados que ya encajan para guardarlos.') },
+  { id: 'bless', free: true, top: true, when: () => inFight() && F().bless && F().sub === 'play' && $('.die.blessable'), until: () => !F().bless,
+    at: () => $('.og-prize'), demo: () => [{ el: '.og-prize.wait .golddie', press: true, carry: true }, { el: '.die.blessable', drop: true }],
+    say: () => L('Omen won! Drag the golden die onto a lit die: it triples.', '¡Presagio cumplido! Arrastra el dado dorado a un dado iluminado: se triplica.') },
+  { id: 'reroll', top: true, allow: '.tray, [data-a=reroll]', when: () => omenOpen() && (P.guide.omen || !keepDice().length), until: () => seenAt.reroll != null && rollCount > seenAt.reroll,
+    at: () => $('[data-a=reroll]'), demo: () => [{ el: '[data-a=reroll]', press: true }],
+    say: () => L('Now Reroll: kept dice stay, the rest roll again.', 'Ahora relanza: los dados guardados se quedan y el resto vuelve a rodar.') },
 
   { id: 'fallen', next: true, under: true, when: () => inFight() && S.heroes.some(h => !alive(h)), at: () => $('.row.heroes .unit.dead'),
     say: () => L('A fallen hero has no dice until a Mend door raises them.', 'Un héroe caído no tiene dados hasta que una puerta de Sanar lo levante.') },
@@ -2903,7 +2924,7 @@ function coach() {
   const id = coachOn?.st.id ?? null;
   if (id && !coachShown.has(id)) {
     coachShown.add(id);
-    seenAt[id] = { play: playCount, omen: rollCount }[id];
+    seenAt[id] = { play: playCount, omen: rollCount, reroll: rollCount }[id];
     log('guide', { step: id, how: 'shown' });
   }
   placeCoach();
@@ -2992,7 +3013,7 @@ function guardTap(e) {
   if (e.target.closest?.('.sheet')) return;
   const inside = coachOn.el.contains(e.target);
   if (inside && e.type === 'click' && e.target.closest('[data-a]') && !coachOn.st.next && !coachOn.st.until) guideDone(coachOn.st, 'tap');
-  if (inside || coachOn.st.free) return;
+  if (inside || coachOn.st.free || (coachOn.st.allow && e.target.closest?.(coachOn.st.allow))) return;
   e.stopPropagation();
   e.preventDefault();
 }
@@ -3033,7 +3054,8 @@ app.addEventListener('pointerdown', e => {
   press?.ghost?.remove();
   const infoEl = e.target.closest('[data-info]');
   const dieEl = e.target.closest('[data-die]');
-  press = { x: e.clientX, y: e.clientY, dieEl, dragging: false, timer: null };
+  const goldEl = S?.fight?.bless && S.fight.sub === 'play' ? e.target.closest('.og-prize.wait .golddie') : null;
+  press = { x: e.clientX, y: e.clientY, dieEl, goldEl, dragging: false, timer: null };
   if (infoEl) {
     press.timer = setTimeout(() => {
       if (!press || press.dragging) return;
@@ -3050,8 +3072,9 @@ window.addEventListener('pointermove', e => {
   if (!press.dragging) {
     if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < 8) return;
     clearTimeout(press.timer);
-    if (!press.dieEl || !canDrag(+press.dieEl.dataset.die)) { clearDrops(); press = null; return; }
-    startDrag(press);
+    if (press.goldEl) startGoldDrag(press);
+    else if (!press.dieEl || !canDrag(+press.dieEl.dataset.die)) { clearDrops(); press = null; return; }
+    else startDrag(press);
   }
   moveDrag(press, e);
 });
@@ -3085,9 +3108,26 @@ function startDrag(p) {
   markDrops(F().dice[i]);
 }
 
+function startGoldDrag(p) {
+  p.dragging = true;
+  const r = p.goldEl.getBoundingClientRect();
+  p.ghost = p.goldEl.cloneNode(true);
+  p.ghost.classList.add('ghost');
+  Object.assign(p.ghost.style, { width: `${r.width}px`, height: `${r.height}px` });
+  fxLayer.appendChild(p.ghost);
+  p.goldEl.classList.add('lifted');
+}
+
+const goldTarget = e => document.elementFromPoint(e.clientX, e.clientY - 30)?.closest('.die.blessable[data-die]');
+
 function moveDrag(p, e) {
   p.ghost.style.left = `${e.clientX}px`;
   p.ghost.style.top = `${e.clientY - 30}px`;
+  if (p.goldEl) {
+    app.querySelectorAll('.drop-hover').forEach(el => el.classList.remove('drop-hover'));
+    goldTarget(e)?.classList.add('drop-hover');
+    return;
+  }
   const under = document.elementFromPoint(e.clientX, e.clientY - 30)?.closest('[data-drop], [data-offer]');
   app.querySelectorAll('.drop-hover').forEach(el => el.classList.remove('drop-hover'));
   if (under?.classList.contains('drop-ok')) under.classList.add('drop-hover');
@@ -3095,8 +3135,13 @@ function moveDrag(p, e) {
 
 function endDrag(p, e) {
   p.ghost.remove();
+  if (p.goldEl) {
+    const t = goldTarget(e);
+    return t ? blessDie(+t.dataset.die, true) : render();
+  }
   const under = document.elementFromPoint(e.clientX, e.clientY - 30)?.closest('[data-drop], [data-offer]');
-  if (!under?.classList.contains('drop-ok')) render();
+  // While the guide waits for a reroll, a die dragged from the tray goes back instead of onto a card.
+  if (!under?.classList.contains('drop-ok') || coachOn?.st.allow) render();
   else if (under.dataset.offer != null) offer(p.die, +under.dataset.offer);
   else placeDie(p.die, +under.dataset.drop);
 }

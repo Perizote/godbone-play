@@ -807,3 +807,8 @@ b { font-weight: normal; }
 .title .cog .ln small { color: var(--ash); font-size: 15px; white-space: nowrap; }
 .title .cog .x { align-self: flex-end; color: var(--ash); font-size: 16px; padding: 2px 0; }
 .unit.enemy .name { white-space: normal; text-align: center; line-height: 14px; text-wrap: balance; }
+.golddie.lifted { opacity: .25; }
+.die.blessable.drop-hover { scale: 1.12; }
+.intent s.was { position: relative; color: var(--ash); font-size: 15px; margin-right: 3px; text-decoration: none; }
+.intent s.was::after { content: ''; position: absolute; left: -2px; right: -2px; top: 50%; height: 2px; background: var(--frost); transform: rotate(-25deg); }
+.float.frost { color: var(--frost); }
