@@ -1,0 +1,71 @@
+/* Page chrome */
+/* The switcher covers the real Reroll / End turn row, which this question doesn't need, so the fight keeps its real size. */
+#ah-top { position: fixed; z-index: 30; left: 50%; translate: -50% 0; bottom: 0; width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 2px;
+  padding: 8px 6px calc(env(safe-area-inset-bottom) + 8px); background: #0b0810; border-top: 2px solid #3a3044; box-shadow: 0 -6px 12px #000a; }
+.ah-bar { display: flex; gap: 6px; align-items: center; }
+.ah-tabs { flex: 1; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.ah-tabs::-webkit-scrollbar { display: none; }
+.ah-tabs button { flex: none; padding: 0 8px; font-size: 18px; line-height: 28px; background: #1d1726; border: 2px solid #3a3044; color: var(--ash); white-space: nowrap; }
+.ah-tabs button.on { border-color: var(--gold); color: var(--gold); }
+.ah-prov { flex: none; display: flex; align-items: center; gap: 4px; padding: 0 6px; font-size: 17px; line-height: 28px; color: var(--bone2); background: #1d1726; border: 2px solid #3a3044; white-space: nowrap; }
+.ah-prov i { width: 12px; height: 12px; border: 2px solid var(--ash); background: #0b0810; }
+.ah-prov.on { color: #f3d9b0; border-color: #d9a066; background: #2a1e14; }
+.ah-prov.on i { border-color: #d9a066; background: #d9a066; box-shadow: inset 0 0 0 2px #0b0810; }
+.ah-note { position: absolute; left: 10px; right: 10px; bottom: 62px; z-index: 20; padding: 5px 8px; font-size: 17px; line-height: 18px; color: var(--bone); text-align: center;
+  background: #0b0810ee; border: 2px solid var(--arc); box-shadow: 0 4px 0 #000; animation: ah-note 4.5s ease-in forwards; }
+@keyframes ah-note { 0%, 80% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+
+/* The mock fight */
+
+.ah .card, .ah .unit, .ah .btn, .ah .rr { cursor: default; }
+.ah .hand { min-height: 0; }
+.ah-feet { position: relative; z-index: 0; display: flex; justify-content: center; }
+.ah .unit.hero .threat { top: -16px; }
+.ah .mini-hero { image-rendering: pixelated; }
+
+/* Pixel icons drawn for the area hit */
+.ah-int .icon.ah-big { width: 18px; height: 18px; }
+.ah-int .icon.ah-wide { width: 24px; height: 15px; }
+.threat .icon.ah-big { width: 15px; height: 15px; }
+.threat .icon + .icon { margin-left: -1px; }
+
+/* A: same box, its own icon */
+.intent.area-a, .intent.area-d { border-color: #8c2f39; }
+
+/* B: the arch over the heroes */
+.intent.area-b { border-color: var(--blood); background: linear-gradient(#3a1418, #22090d); box-shadow: 0 0 8px #d9473b44; }
+.intent.area-b b { color: #ffd9cf; }
+.ah-arch { position: absolute; left: -4px; right: -4px; top: -34px; height: 78px; pointer-events: none; }
+.ah-arch canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+.ah-apex { position: absolute; left: 50%; top: -4px; translate: -50% 0; display: flex; align-items: center; gap: 3px; padding: 0 5px; height: 20px; white-space: nowrap;
+  font-size: 15px; line-height: 16px; color: #ffd9cf; background: #22090d; border: 2px solid var(--blood); box-shadow: 0 2px 0 #000; }
+.ah-apex b { font-size: 19px; color: #ffd9cf; }
+.ah-apex .icon.ah-wide { width: 21px; height: 13px; }
+.v-b .row.heroes { margin-top: 22px; }
+
+/* C: one ribbon across the three heroes, the single hit as its own tag above it */
+.ah-ribchip { color: #ffd9cf !important; background: #5a1a22; border: 1px solid var(--blood); padding: 0 4px; margin-left: 3px !important;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 50%, 100% 100%, 0 100%, 4px 50%); }
+.intent:has(.ah-ribchip) { border-color: #8c2f39; }
+.ah-band { position: absolute; left: 2%; right: 2%; top: -18px; z-index: 3; height: 22px; display: flex; align-items: center; justify-content: space-around; padding: 0 14px 0 22px;
+  font-size: 19px; line-height: 18px; color: #ffd9cf; pointer-events: none;
+  background: repeating-linear-gradient(90deg, #5a1a22 0 6px, #46141b 6px 12px); border-top: 2px solid var(--blood); border-bottom: 2px solid var(--blood);
+  box-shadow: 0 0 8px #d9473b55, 0 2px 0 #000;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%, 9px 50%); }
+.ah-band > .icon { position: absolute; left: 12px; top: 50%; translate: 0 -50%; width: 13px; height: 13px; }
+.ah-band b { text-shadow: 1px 1px 0 #000; }
+.v-c .row.heroes { margin-top: 18px; }
+.threat.ah-solo { top: -40px !important; }
+
+/* D: rings on the ground under the heroes */
+.ah-ring { position: absolute; left: 50%; bottom: -13px; translate: -50% 0; width: 96px; height: 33px; z-index: -1; image-rendering: pixelated; pointer-events: none; }
+
+.v-d .unit.hero .name { position: relative; z-index: 1; text-shadow: 1px 1px 0 #000, -1px 0 0 #000; }
+
+/* E: faces. The area hit points at all three heroes; each tag shows who hits that hero. */
+.ah-heads { display: inline-flex; align-items: center; }
+.ah-int .ah-heads .mini-hero { width: 16px; height: 16px; margin-left: 0; }
+.ah-int .ah-heads .mini-hero + .mini-hero { margin-left: -4px; box-shadow: -1px 0 0 #1f1828; }
+.threat.ah-who .mini-hero { width: 15px; height: 15px; margin: 0; background: #0000; }
+.threat.ah-who .mini-hero + .mini-hero { margin-left: 1px; }
+.intent:has(.ah-heads) .to { color: var(--ash); }
