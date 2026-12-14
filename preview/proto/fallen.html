@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Godbone · cartas de un héroe caído</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+html, body { margin: 0; height: 100%; background: #0d0a12; color: #e8e0d0; font-family: 'VT323', monospace; }
+body { display: flex; flex-direction: column; }
+.bar { height: 34px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 6px; border-bottom: 1px solid #3a3044; }
+.bar button { font: inherit; font-size: 18px; color: inherit; background: #2a2236; border: 1px solid #5a4a6a; border-radius: 6px; padding: 2px 8px; }
+.bar button.on { background: #f2c14e; color: #2a1a08; border-color: #f2c14e; }
+.bar .sp { flex: 1; }
+iframe { flex: 1; width: 100%; border: 0; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button id="again">↻ Repetir</button>
+  <button id="guide">Aviso guía</button>
+  <span class="sp"></span>
+  <button id="es" class="on">ES</button><button id="en">EN</button>
+</div>
+<iframe id="game" title="Godbone"></iframe>
+<script>
+// The real game, opened on a fight where the Saint has already fallen: watch their cards fly to the discard.
+// Every replay starts the fight again; the game's own save and logs are not touched (?scene uses its own storage).
+const state = { guide: false, lang: 'es' };
+const frame = document.getElementById('game');
+const load = () => { frame.src = `../index.html?scene=fallen&lang=${state.lang}${state.guide ? '&guide=1' : ''}&r=${Date.now()}`; };
+const mark = () => {
+  document.getElementById('guide').classList.toggle('on', state.guide);
+  document.getElementById('es').classList.toggle('on', state.lang === 'es');
+  document.getElementById('en').classList.toggle('on', state.lang === 'en');
+};
+document.getElementById('again').onclick = load;
+document.getElementById('guide').onclick = () => { state.guide = !state.guide; mark(); load(); };
+document.getElementById('es').onclick = () => { state.lang = 'es'; mark(); load(); };
+document.getElementById('en').onclick = () => { state.lang = 'en'; mark(); load(); };
+mark();
+load();
+</script>
+</body>
+</html>
