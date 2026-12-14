@@ -5,7 +5,7 @@ import {
 } from './data.js';
 import { localize, MOVES } from './es.js';
 
-const VERSION = 'v4.90';
+const VERSION = 'v4.91';
 const SAVE_KEY = 'godbone.run.v3b';
 const PROFILE_KEY = 'godbone.profile.v1';
 const ROOMS_PER_REGION = 3;
@@ -676,7 +676,9 @@ rollLayer.id = 'roll';
 document.body.appendChild(rollLayer);
 // Tray slots whose die is on the table. Kept out of S so a save taken mid-roll never hides a die.
 const rollingDice = new Set();
-const between = (a, b) => a + Math.random() * (b - a);
+// Looks-only randomness (how dice tumble and bounce) runs once per frame, so tools/check can keep it apart from the rolls.
+const fxRandom = globalThis.__fxRandom || Math.random;
+const between = (a, b) => a + fxRandom() * (b - a);
 const READ_MS = 380;
 
 // A face as the tray shows it: the Eye adds 1 and Heavy adds 2.
@@ -1151,6 +1153,7 @@ async function blessDie(i, dropped = false) {
   const d = f.dice[i];
   if (!f.bless || !blessable(d)) return;
   f.bless--;
+  goldPicked = false;
   S.busy = true;
   const from = document.querySelector('.omen .og-prize .golddie')?.getBoundingClientRect();
   const to = document.querySelector(`[data-die="${i}"]`)?.getBoundingClientRect();
@@ -2453,7 +2456,7 @@ function omenHtml() {
     ${OMEN_SKY}<b>${L('OMEN', 'PRESAGIO')}${n > 1 ? ` ${n}` : ''}</b>
     <span class="og-goal">${omenGoal(o)}${burst ? OMEN_BURST : ''}</span>
     <span class="og-arrow">${o.done ? '<span class="og-check">✓</span>' : ''}</span>
-    <span class="og-prize ${o.done && f.bless ? 'wait' : ''}">${gold ? `<span class="golddie ${o.done && !f.bless ? 'spent' : ''}">×3</span>` : icon(OMEN_PRIZE_ICON[o.kind])}${prize ? `<span class="og-ptxt">${prize.replace(' ', '<br>')}</span>` : ''}</span>
+    <span class="og-prize ${o.done && f.bless ? 'wait' : ''}">${gold ? `<span class="golddie ${o.done && !f.bless ? 'spent' : ''}${o.done && f.bless && goldPicked ? ' picked' : ''}"${o.done && f.bless ? ' data-a="gold"' : ''}>×3</span>` : icon(OMEN_PRIZE_ICON[o.kind])}${prize ? `<span class="og-ptxt">${prize.replace(' ', '<br>')}</span>` : ''}</span>
     ${burst ? '<span class="og-flash"></span>' : ''}
   </div>`;
 }
@@ -2831,7 +2834,7 @@ function fightScreen() {
       <div class="hand-wrap"><div class="hand ${f.hand.length > 5 ? 'many' : ''}">${f.hand.map((c, i) => handCardHtml(c, i)).join('')}</div><span class="more left" hidden></span><span class="more right" hidden></span></div>
       <div class="dock">
         <div class="partyline">${omenHtml()}</div>
-        <div class="tray">${trayHtml(f)}</div>
+        <div class="tray${f.bless && goldPicked ? ' gold-picked' : ''}">${trayHtml(f)}</div>
         <div class="bottom">
           <button class="rr" data-a="reroll" ${f.rerolls && f.sub === 'play' && !S.busy ? '' : 'disabled'}>${DIE_SVG}<span class="rr-l">${L('Reroll', 'Relanzar')}</span><b class="rr-n">${f.rerolls}</b></button>
           <button class="btn primary end ${canEnd && nothingToPlay() && !canReroll() ? '' : 'calm'}" data-a="end" ${canEnd ? '' : 'disabled'}>${L('End turn', 'Fin del turno')}</button>
@@ -3184,6 +3187,8 @@ coachEl.id = 'coach';
 document.body.appendChild(coachEl);
 let coachOn = null;
 let guidePair = null;
+// Besides dragging it, the golden die can be tapped to pick it up, then a lit die tapped to take it.
+let goldPicked = false;
 
 const $ = sel => app.querySelector(sel);
 const inFight = () => S.phase === 'fight' && S.fight?.sub === 'play' && !S.busy && !S.fight.arrive;
@@ -3581,6 +3586,7 @@ app.addEventListener('click', e => {
       render();
     },
     guide: () => { P.guide = {}; P.scriptDone = false; P.omenRigged = false; P.omenLearned = 0; saveProfile(); log('guide', { step: 'all', how: 'restart' }); render(); },
+    gold: () => { if (F()?.bless) { goldPicked = !goldPicked; log('gold_pick', { on: goldPicked }); render(); } },
     reroll,
     end: endTurn,
     'card-reward': () => takeCard(id),
@@ -3618,5 +3624,14 @@ function watchTap(action, at) {
 
 S = { phase: 'title' };
 render();
+// Read-only view for tools/check's browser test; only exists when the page is opened with ?e2e.
+if (globalThis.location?.search.includes('e2e')) {
+  window.__e2e = {
+    get S() { return S; }, get P() { return P; }, get coach() { return coachOn?.st.id ?? null; }, guidePair: () => guidePair,
+    keepDie, usable, fits, cardPlayable, version: VERSION,
+    // The test party is healed between fights, so a plain player reaches the guardian every time.
+    mend: () => { S.heroes.forEach(h => { h.hp = maxHp(h); }); render(); },
+  };
+}
 requestAnimationFrame(() => { loadMs = Math.round(performance.now()); });
 resendLogs();

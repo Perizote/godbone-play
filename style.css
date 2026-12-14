@@ -738,7 +738,8 @@ b { font-weight: normal; }
   background: linear-gradient(160deg, #fff1b8, var(--gold) 55%, #c98a1c); color: #3a2408; border: 2px solid #8a5a10;
   box-shadow: 0 0 8px #f2c14e88; font-size: 15px; line-height: 1; }
 .golddie.flying { position: fixed; z-index: 45; pointer-events: none; margin: 0; }
-.og-prize.wait .golddie { animation: gd-wait 1s ease-in-out infinite; }
+/* Like the dice, the golden die is dragged: without this, Chrome on Android takes the finger for scrolling. */
+.og-prize.wait .golddie { animation: gd-wait 1s ease-in-out infinite; touch-action: none; }
 @keyframes gd-wait { 50% { transform: translateY(-3px) rotate(-6deg); box-shadow: 0 0 14px #f2c14ecc; } }
 .die.gold { background: linear-gradient(160deg, #fff1b8, var(--gold) 55%, #c98a1c); border-color: #8a5a10; color: #3a2408;
   box-shadow: 0 4px 0 #0008, 0 0 10px #f2c14e88; }
@@ -746,6 +747,8 @@ b { font-weight: normal; }
 @keyframes die-bless { 50% { box-shadow: 0 0 0 3px #f2c14e, 0 0 12px #f2c14e, 0 4px 0 #0008; } }
 .float.gold { color: var(--gold); }
 .golddie.spent { opacity: .35; box-shadow: none; }
+.og-prize.wait .golddie.picked { animation: none; transform: translateY(-4px) scale(1.15); box-shadow: 0 0 0 2px #fff1b8, 0 0 16px #f2c14e; }
+.tray.gold-picked .die.blessable { animation-duration: .6s; }
 .die.gold.fit { box-shadow: 0 0 0 3px var(--gold), 0 6px 0 #000, 0 0 14px #f2c14e; }
 /* Omen slots shaped like the dice that fill them. */
 .og-slots { display: flex; gap: var(--ogg); }
