@@ -347,7 +347,8 @@ b { font-weight: normal; }
 .kw { position: absolute; bottom: 1px; left: 3px; font-size: 13px; line-height: 12px; padding: 0 2px; color: var(--bone); background: var(--ink); }
 .die.mini .kw { font-size: 10px; line-height: 9px; bottom: 0; left: 1px; }
 .kw-v { background: #3d5a1e; } .kw-g { background: #2b4a7a; } .kw-e { background: #4f3672; }
-.hchips { position: absolute; top: 0; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+/* Starts just below the incoming-hit chip (top -14px, 20px tall), so a wide hit never covers the block. */
+.hchips { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
 .hblock, .hflames { display: flex; align-items: center; gap: 1px; font-size: 16px; line-height: 16px; color: var(--def); text-shadow: 1px 1px 0 #000; }
 .hflames { color: #ffc27a; }
 .hflames .icon { width: 14px; height: 14px; }
@@ -983,3 +984,13 @@ body:not(.coaching):not(.bannering) .field:has(.msg:not(:empty)) .threat { visib
 .unit.hero.aflame .feet::before { content: ''; position: absolute; left: 50%; bottom: -8%; translate: -50% 0; width: 140%; height: 70%; z-index: -1; pointer-events: none;
   background: radial-gradient(ellipse 50% 55% at 50% 100%, #ff9a3c99 0, #e0562a44 45%, transparent 75%); animation: aflame 1.4s ease-in-out infinite alternate; }
 @keyframes aflame { from { opacity: .65; scale: 1 .92; } to { opacity: 1; scale: 1.04 1.06; } }
+
+/* Short screens (iPhone SE or a small Android with the browser bars, about 550 px tall): smaller hand cards,
+   so the heroes and their health stay above the hand. */
+@media (max-height: 600px) {
+  .card { height: 112px; }
+  .hand { min-height: 124px; }
+  .hand .card .cn { min-height: 22px; }
+  .hand .slots { --sz: 26px; min-height: 26px; }
+  .hand .slots.n2 { --sz: 24px; }
+}

@@ -5,9 +5,11 @@ import {
 } from './data.js';
 import { localize, MOVES } from './es.js';
 
-const VERSION = 'v4.91';
-const SAVE_KEY = 'godbone.run.v3b';
-const PROFILE_KEY = 'godbone.profile.v1';
+const VERSION = 'v4.92';
+// ?scene=<name> opens a staged moment for a prototype page: its own storage, nothing uploaded, the real save untouched.
+const SCENE = globalThis.location?.search.match(/scene=(\w+)/)?.[1] ?? null;
+const SAVE_KEY = SCENE ? 'godbone.scene.run' : 'godbone.run.v3b';
+const PROFILE_KEY = SCENE ? 'godbone.scene.profile' : 'godbone.profile.v1';
 const ROOMS_PER_REGION = 3;
 const REGIONS_PER_RUN = 2;
 
@@ -69,7 +71,7 @@ if (!P.guide) { P.guide = P.runs.length ? { off: true } : {}; saveProfile(); }
 
 // ---------- language: the phone's language until the player picks one ----------
 
-const LANG = P.lang || (navigator.language?.toLowerCase().startsWith('es') ? 'es' : 'en');
+const LANG = (SCENE && new URLSearchParams(location.search).get('lang')) || P.lang || (navigator.language?.toLowerCase().startsWith('es') ? 'es' : 'en');
 const L = (en, es) => (LANG === 'es' ? es : en);
 const REGION_EN = Object.fromEntries(Object.entries(REGIONS).map(([id, R]) => [id, R.name]));
 if (LANG === 'es') localize();
@@ -120,6 +122,7 @@ const MAX_BATCH = 60;
 const KEEPALIVE_MAX = 60000;
 const LOG_URL = globalThis.location?.hostname.endsWith('github.io') ? 'https://godbone.godbone.workers.dev/api/log' : 'api/log';
 const postEvents = (s, from, events) => {
+  if (SCENE) return Promise.resolve(true);
   const { log: _, ...meta } = recordOf(s);
   const body = JSON.stringify({ ...meta, from, events });
   return fetch(LOG_URL, {
@@ -524,6 +527,30 @@ async function startTurn(first = false) {
   const seal = [...sealedSymbols()].find(Boolean);
   if (seal) banner(L(`SEALED: ${SYMBOLS[seal].name.toUpperCase()} SLOTS`, `SELLADO: HUECOS DE ${SYMBOLS[seal].name.toUpperCase()}`));
   render();
+  showFallenDealt(f);
+}
+
+// A fallen hero's cards drawn this turn show up greyed over the hand for a moment, then fly to the discard pile.
+async function showFallenDealt(f) {
+  const ids = f.fallenDealt || [];
+  f.fallenDealt = null;
+  const cards = app.querySelectorAll('.hand .card');
+  const slot = cards[0]?.getBoundingClientRect(), last = cards[cards.length - 1]?.getBoundingClientRect();
+  if (!ids.length || !slot) return;
+  const els = ids.map((id, k) => {
+    const box = document.createElement('div');
+    box.innerHTML = cardHtml(id, '', 'fit3');
+    const el = box.firstElementChild;
+    // A small stack right of the hand, in the gap they leave.
+    const left = Math.min(last.right + 6, innerWidth - slot.width - 6 - (ids.length - 1) * 6) + k * 6;
+    Object.assign(el.style, { position: 'fixed', left: `${left}px`, top: `${slot.top + k * 4}px`, width: `${slot.width}px`, height: `${slot.height}px`, margin: 0, zIndex: 30, pointerEvents: 'none', filter: 'grayscale(1) brightness(.6)', overflow: 'hidden' });
+    fxLayer.append(el);
+    return el;
+  });
+  await sleep(450);
+  const flying = flyAway(els, $('.pile'), 380);
+  els.forEach(el => el.remove());
+  await flying;
 }
 
 function draw(k) {
@@ -535,6 +562,8 @@ function draw(k) {
       f.discard = [];
     }
     const c = f.draw.pop();
+    // A fallen hero's card still uses up the draw, but goes straight to the discard instead of cluttering the hand.
+    if (!ownerAlive(c.id)) { f.discard.push(c); (f.fallenDealt ??= []).push(c.id); log('fallen_card', { card: c.id }); continue; }
     f.hand.push({ ...c, slots: CARDS[c.id].slots.map(() => null) });
   }
 }
@@ -3253,7 +3282,7 @@ const GUIDE = [
     say: () => L('Now Reroll: kept dice stay, the rest roll again.', 'Ahora relanza: los dados guardados se quedan y el resto vuelve a rodar.') },
 
   { id: 'fallen', keep: true, next: true, under: true, when: () => inFight() && S.heroes.some(h => !alive(h)), at: () => $('.row.heroes .unit.dead'),
-    say: () => L('A fallen hero has no dice until a Mend door raises them.', 'Un héroe caído no tiene dados hasta que una puerta de Sanar lo levante.') },
+    say: () => L('A fallen hero has no dice or cards until a Mend door raises them.', 'Un héroe caído no tiene dados ni cartas hasta que una puerta de Sanar lo levante.') },
   { id: 'sealed', keep: true, next: true, when: inFight, at: () => $('.hand .slot.sealed'),
     say: () => L('Seal: this enemy blocks this symbol for the turn. Play your other dice.', 'Sello: este enemigo bloquea este símbolo durante el turno. Juega tus otros dados.') },
   { id: 'offering', keep: true, next: true, when: inFight, at: () => $('.offer-slot:not(.done)'),
@@ -3624,6 +3653,20 @@ function watchTap(action, at) {
 
 S = { phase: 'title' };
 render();
+// A fight with the Saint already fallen, so the cards of a fallen hero can be watched going to the discard.
+// &guide=1 also shows the guide's tip for it, as on the first time it happens.
+if (SCENE === 'fallen') {
+  const q = new URLSearchParams(location.search);
+  P = { marrow: 0, unlocked: [], mastery: {}, runs: [{ id: 'scene' }], logs: [], player: { id: 'scene', name: 'scene' }, lang: q.get('lang') || LANG,
+    guide: q.get('guide') ? { off: true } : { off: true, fallen: true }, omenLearned: 3, omenRigged: true, scriptDone: true };
+  saveProfile();
+  newRun(['warden', 'saint', 'rime']);
+  chooseRegion(S.offer.includes('ribcage') ? 'ribcage' : S.offer[0]);
+  S.heroes.find(h => h.id === 'saint').hp = 0;
+  startFight('normal', ['priest', 'knight'], 'card');
+  render();
+}
+
 // Read-only view for tools/check's browser test; only exists when the page is opened with ?e2e.
 if (globalThis.location?.search.includes('e2e')) {
   window.__e2e = {
@@ -3631,6 +3674,7 @@ if (globalThis.location?.search.includes('e2e')) {
     keepDie, usable, fits, cardPlayable, version: VERSION,
     // The test party is healed between fights, so a plain player reaches the guardian every time.
     mend: () => { S.heroes.forEach(h => { h.hp = maxHp(h); }); render(); },
+    low: () => S.heroes.some(h => h.hp < maxHp(h) * 0.4),
   };
 }
 requestAnimationFrame(() => { loadMs = Math.round(performance.now()); });

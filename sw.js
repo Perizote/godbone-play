@@ -1,4 +1,4 @@
-const CACHE = 'godbone-v4.91';
+const CACHE = 'godbone-v4.92';
 const CORE = ['./', 'index.html', 'style.css', 'src/game.js', 'src/data.js', 'src/es.js', 'src/sprites.js', 'src/backdrops.js', 'manifest.webmanifest', 'icons/icon-180.png'];
 
 self.addEventListener('install', e => {
