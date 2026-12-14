@@ -18,30 +18,70 @@ Godbone has moved. Taking you to the new address with your progress…<br><br>
 <script>
 // This address is retired. The player's progress lives in this site's storage, which the new address can't read,
 // so it travels in the link's #fragment: browsers never send that part to any server.
+
 const NEW = 'https://godbone.vercel.app/';
+const LOG_URL = 'https://godbone.godbone.workers.dev/api/log';
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const encode = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-let url = NEW;
-try {
-  const profile = read('godbone.profile.v1');
-  const save = read('godbone.run.v3b');
-  if (profile) {
-    const { logs, ...rest } = profile;
-    // A run in progress moves too, as a new run id with an empty log: its events so far are already on the server.
-    let run = null;
-    if (save?.S?.id) {
-      const id = save.S.id.replace(/-[a-z0-9]{1,4}$/, '') + '-' + Math.random().toString(36).slice(2, 6);
-      run = { ...save, S: { ...save.S, id, log: [], sent: 0, tracked: 0, moved: save.S.id } };
-    }
-    let packed = encode({ profile: rest, run });
-    if (packed.length > 1500000) packed = encode({ profile: rest, run: null });
-    url = NEW + '#moved=' + packed;
+
+// Run events that never reached the server (a blocked network, no signal) are sent from here first, in the batches the game uses.
+async function post(meta, from, events) {
+  const r = await fetch(LOG_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...meta, from, events }) });
+  return r.ok;
+}
+async function sendFrom(meta, log, sent) {
+  while (sent < log.length) {
+    const batch = log.slice(sent, sent + 60);
+    if (!(await post(meta, sent, batch))) break;
+    sent += batch.length;
   }
-} catch { /* without progress the new address just starts fresh */ }
-document.getElementById('go').href = url;
-const leave = () => location.replace(url);
-if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))).finally(leave);
-else leave();
+  return sent;
+}
+async function sendPending(profile, save) {
+  for (const rec of (profile?.logs || []).filter(r => !r.synced)) {
+    const { log, ...meta } = rec;
+    if ((await sendFrom(meta, log, 0)) === log.length) rec.synced = true;
+  }
+  const S = save?.S;
+  if (S?.log) {
+    const meta = { id: S.id, version: S.version, player: S.player, started: new Date(S.started).toISOString(), heroes: S.heroes.map(h => h.id) };
+    S.sent = await sendFrom(meta, S.log, S.sent || 0);
+  }
+}
+
+// ?back=1: the new address came looking for old progress. GitHub Pages is asked first, then Cloudflare; Cloudflare is
+// blocked in Spain during football matches, so it is only visited if it answers, else the new address retries later.
+const BACK = /[?&]back=1/.test(location.search);
+async function nextOldAddress() {
+  const up = await Promise.race([
+    fetch('https://godbone.godbone.workers.dev/sw.js', { mode: 'no-cors', cache: 'no-store' }).then(() => true, () => false),
+    new Promise(r => setTimeout(() => r(false), 4000)),
+  ]);
+  return up ? 'https://godbone.godbone.workers.dev/?back=1' : NEW + '#moved=retry';
+}
+async function go() {
+  let url = NEW;
+  try {
+    const profile = read('godbone.profile.v1');
+    const save = read('godbone.run.v3b');
+    if (!profile?.runs?.length && BACK) url = location.hostname.endsWith('github.io') ? await nextOldAddress() : NEW + '#moved=none';
+    else if (profile) {
+      await Promise.race([sendPending(profile, save).catch(() => {}), new Promise(r => setTimeout(r, 8000))]);
+      // What still didn't go travels along, and the new address sends it. A run in progress keeps its id;
+      // its events so far were already counted in analytics, so they aren't counted again.
+      if (save?.S) save.S.tracked = save.S.log?.length || 0;
+      const logs = (profile.logs || []).filter(r => !r.synced);
+      let packed = encode({ profile: { ...profile, logs }, run: save });
+      if (packed.length > 1500000) packed = encode({ profile: { ...profile, logs: [] }, run: save });
+      if (packed.length > 1500000) packed = encode({ profile: { ...profile, logs: [] }, run: null });
+      url = NEW + '#moved=' + packed;
+    }
+  } catch { /* without progress the new address just starts fresh */ }
+  document.getElementById('go').href = url;
+  location.replace(url);
+}
+const regs = 'serviceWorker' in navigator ? navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))) : Promise.resolve();
+regs.catch(() => {}).finally(go);
 </script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-// The game moved to https://godbone.vercel.app (version tag for old clients: godbone-v4.94).
+// The game moved to https://godbone.vercel.app (version tag for old clients: godbone-v4.95).
 // This worker replaces the old one, deletes its caches and removes itself, so the next load shows the moved page.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(
