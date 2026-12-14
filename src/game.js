@@ -5,7 +5,7 @@ import {
 } from './data.js';
 import { localize, MOVES } from './es.js';
 
-const VERSION = 'v4.92';
+const VERSION = 'v4.93';
 // ?scene=<name> opens a staged moment for a prototype page: its own storage, nothing uploaded, the real save untouched.
 const SCENE = globalThis.location?.search.match(/scene=(\w+)/)?.[1] ?? null;
 const SAVE_KEY = SCENE ? 'godbone.scene.run' : 'godbone.run.v3b';
@@ -225,6 +225,7 @@ function loadSave() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY)?.replaceAll('"shatterpoint"', '"permafrost"'));
     s?.S.route.doors.forEach(d => { if (d.prize === 'relic') Object.assign(d, { prize: 'card', kind: 'normal' }); });
+    if (s?.S.fight?.dealAt > Date.now()) s.S.fight.dealAt = 0;
     if (s?.S.fight?.prize === 'relic') Object.assign(s.S.fight, { prize: 'card', kind: 'normal' });
     if (s && ['forget', 'carve'].includes(s.S.phase)) s.S.phase = 'evolve';
     return s;
@@ -519,7 +520,8 @@ async function startTurn(first = false) {
   f.omen = newOmen();
   if (f.scripted) scriptTurn(f);
   draw(handSize() - f.hand.length);
-  f.dealAt = Date.now();
+  // Held back (invisible on the deck) while the dice are thrown over the hand; dealt once they land.
+  f.dealAt = Date.now() + 1e9;
   log('turn', { n: f.turn, omen: omenText(f.omen), sealed: [...sealedSymbols()].filter(Boolean), mana: f.mana, heroes: S.heroes.map(h => h.hp), enemies: f.enemies.map(e => [e.id, e.hp, e.poison, e.chill]), flames: S.heroes.map(h => h.flames || 0) });
   f.enemies.forEach(e => { e.held = null; });
   await rollAnim(f.dice);
@@ -531,9 +533,14 @@ async function startTurn(first = false) {
 }
 
 // A fallen hero's cards drawn this turn show up greyed over the hand for a moment, then fly to the discard pile.
+const DEAL_MS = 380, DEAL_STAGGER = 90;
 async function showFallenDealt(f) {
   const ids = f.fallenDealt || [];
   f.fallenDealt = null;
+  if (!ids.length) return;
+  // After the hand has been dealt, as the last cards off the deck.
+  await sleep(Math.max(0, (f.dealAt || 0) + DEAL_MS + f.hand.length * DEAL_STAGGER - Date.now()));
+  if (F() !== f) return;
   const cards = app.querySelectorAll('.hand .card');
   const slot = cards[0]?.getBoundingClientRect(), last = cards[cards.length - 1]?.getBoundingClientRect();
   if (!ids.length || !slot) return;
@@ -666,6 +673,7 @@ async function rollAnim(list) {
   render();
   await tableRoll(list, was);
   rollingDice.clear();
+  if (f.dealAt > Date.now()) f.dealAt = Date.now(); // a held-back hand is dealt as soon as the dice land
   render();
   await Promise.all(fresh.map((j, n) => sleep(n * 70).then(() => ghostDie(omenSource(f.omen, j, list, fresh), j))));
   await Promise.all(pour.map((d, n) => sleep(n * 110).then(() => pourDie(d))));
@@ -2634,7 +2642,8 @@ function handCardHtml(card, i, held = null) {
   const cls = [f.targeting === i && 'ready', f.cardSel === i && 'sel', !cardPlayable(card) && 'dim', card.slots.some(x => x != null) && 'partial', sel, omen && 'omen2', snap >= 0 && 'lean'].filter(Boolean).join(' ');
   // A negative delay keeps the deal-in going across the re-renders of the dice roll.
   const dealt = Date.now() - (f.dealAt || 0);
-  const deal = dealt < 900 ? ` style="animation-delay:${i * 70 - dealt}ms"` : '';
+  // cardHtml writes its own style attribute, so the delay goes in data-deal and aimDeal applies it.
+  const deal = dealt < DEAL_MS + i * DEAL_STAGGER ? ` data-deal="${i * DEAL_STAGGER - dealt}"` : '';
   return cardHtml(card.id, `data-a="card" data-i="${i}" data-drop="${i}" data-uid="${card.uid}" data-info="card:${i}"${deal}`, `${cls}${deal ? ' deal' : ''}${arriving('cards', card.uid) ? ' arrive' : ''}`, shown, mult, omen, card.plus, { pv, dice, snap, snapAge: snap >= 0 ? snapAge : null });
 }
 
@@ -3201,10 +3210,23 @@ function render() {
   const hand = app.querySelector('.hand.many');
   if (hand) { hand.scrollLeft = handScroll; hand.addEventListener('scroll', () => { updateMore(); placeCoach(); }, { passive: true }); }
   fitCards();
+  aimDeal();
   updateMore();
   flushFx();
   save();
   coach();
+}
+
+// Cards being dealt start on the deck counter, so the hand visibly comes out of one shared deck.
+function aimDeal() {
+  const pile = app.querySelector('.pilecorner .pile')?.getBoundingClientRect();
+  if (!pile) { app.querySelectorAll('.hand .card.deal').forEach(el => { el.style.animationDelay = `${el.dataset.deal}ms`; }); return; }
+  app.querySelectorAll('.hand .card.deal').forEach(el => {
+    el.style.animationDelay = `${el.dataset.deal}ms`;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--dx', `${pile.left + pile.width / 2 - (r.left + r.width / 2)}px`);
+    el.style.setProperty('--dy', `${pile.top + pile.height / 2 - (r.top + r.height / 2)}px`);
+  });
 }
 
 // ---------- guide ----------
@@ -3337,6 +3359,8 @@ function placeCoach() {
   document.body.classList.toggle('coaching', !!coachOn);
   if (!coachOn) { coachBox.innerHTML = ''; placeGhost(null); return; }
   const { st, el } = coachOn;
+  // A tip on a card still being dealt is placed again once the card has landed.
+  el.closest('.card.deal')?.getAnimations?.().forEach(a => a.finished.then(() => { if (coachOn?.el === el) placeCoach(); }, () => {}));
   const r = el.getBoundingClientRect();
   // In a fight the tip sits in the gap between enemies and heroes, so the enemies' next moves stay in sight.
   const gap = !st.under && S.phase === 'fight' && $('.row.enemies')?.getBoundingClientRect();

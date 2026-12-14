@@ -714,8 +714,12 @@ b { font-weight: normal; }
 .rewards > .picked { outline: 3px solid #efe6d2; outline-offset: 2px; box-shadow: 0 0 18px 4px #efe6d266; }
 .screen > .take { margin: 8px 0 2px; min-width: 220px; }
 .coach-tap { position: fixed; left: -22px; top: -22px; width: 44px; height: 44px; border: 3px solid var(--gold); border-radius: 50%; opacity: 0; pointer-events: none; z-index: 21; }
-.card.deal { animation: deal-in .32s ease-out backwards; }
-@keyframes deal-in { from { transform: translateY(70px) scale(.5); opacity: 0; } }
+.card.deal { animation: deal-in .38s cubic-bezier(.2, .7, .3, 1) backwards; }
+/* --dx/--dy point at the deck counter (set after render); without them the card rises from below. */
+@keyframes deal-in {
+  from { transform: translate(var(--dx, 0px), var(--dy, 70px)) scale(.25) rotate(10deg); opacity: 0; }
+  30% { opacity: 1; }
+}
 
 /* Dice: rounded, thrown as 3D cubes, resting slightly crooked; ghosts fly into the omen. */
 .die { border-radius: 9px; }
